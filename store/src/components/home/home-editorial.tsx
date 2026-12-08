@@ -448,7 +448,7 @@ export function HomeEditorial({
                 href={`/collections/${cat.slug}`}
                 className="group block space-y-3"
               >
-                <div className="relative aspect-[3/4] overflow-hidden bg-[#E7CBB4] border border-[#CE936D]/60 transition-colors duration-300 group-hover:border-[#D44725]">
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E7CBB4] border border-[#CE936D]/60 transition-colors duration-300 group-hover:border-[#D44725]">
                   <EditorialMediaFrame
                     src={cat.image_url}
                     alt={cat.name}
@@ -645,7 +645,7 @@ export function HomeEditorial({
       {/* 7. EDITORIAL CAMPAIGN SECTION */}
       <section className="mx-auto max-w-7xl px-4 sm:px-8 pb-20 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <ImageCurtainReveal className="lg:col-span-7 relative aspect-[4/3] overflow-hidden bg-[#0D0A0C] border border-[#CE936D]/60">
+          <ImageCurtainReveal className="lg:col-span-7 relative aspect-[4/3] w-full overflow-hidden bg-[#0D0A0C] border border-[#CE936D]/60">
             <EditorialMediaFrame
               src={campaignBanner?.image_url}
               alt={campaignBanner?.title || "VK FOR MEN Editorial Campaign"}
@@ -791,7 +791,7 @@ export function HomeEditorial({
               }
               className="group w-[82vw] sm:w-[46vw] lg:w-[34vw] shrink-0 snap-start space-y-4 block"
             >
-              <div className="relative aspect-[3/4] overflow-hidden bg-[#191417] border border-[#EAE1D5]/15 transition-colors duration-300 group-hover:border-[#D44725]">
+              <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#191417] border border-[#EAE1D5]/15 transition-colors duration-300 group-hover:border-[#D44725]">
                 <EditorialMediaFrame
                   src={entry.image_url}
                   alt={entry.title}
@@ -1014,7 +1014,7 @@ export function HomeEditorial({
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: i * 0.06, ease: LUXURY_EASE }}
                 whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-                className="group relative aspect-square overflow-hidden bg-[#0D0A0C] border border-[#CE936D]/60"
+                className="group relative block aspect-square w-full overflow-hidden bg-[#0D0A0C] border border-[#CE936D]/60"
               >
                 <EditorialMediaFrame
                   src={tile.src}

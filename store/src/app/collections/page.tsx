@@ -56,7 +56,7 @@ export default function CollectionsIndexPage() {
               href={`/collections/${col.slug}`}
               className="group block border border-[#CE936D]/60 bg-[#0D0A0C] text-[#EAE1D5] overflow-hidden"
             >
-              <div className="relative aspect-[3/4] overflow-hidden">
+              <div className="relative aspect-[3/4] w-full overflow-hidden">
                 <EditorialMediaFrame
                   src={col.bannerImage}
                   alt={col.title}
