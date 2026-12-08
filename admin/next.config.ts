@@ -1,6 +1,8 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+const servicesPrefix = process.env.VERCEL_SERVICES_PREFIX;
+
 const nextConfig: NextConfig = {
   // Don't advertise the framework in every response
   poweredByHeader: false,
@@ -44,6 +46,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  ...(servicesPrefix ? { assetPrefix: servicesPrefix } : {}),
+  allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
   images: {

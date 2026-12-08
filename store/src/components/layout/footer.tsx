@@ -223,6 +223,19 @@ export function Footer() {
                     Terms of Sale
                   </Link>
                 </li>
+                <li>
+                  <a
+                    href={
+                      process.env.NEXT_PUBLIC_ADMIN_URL ||
+                      (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                        ? "/admin"
+                        : "http://localhost:3001")
+                    }
+                    className="hover:text-[#D44725] transition-colors"
+                  >
+                    Atelier Admin
+                  </a>
+                </li>
               </ul>
             </div>
           </div>

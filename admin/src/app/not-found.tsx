@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 
-const STORE_URL = process.env.NEXT_PUBLIC_STORE_URL || "http://localhost:3000";
+const STORE_URL =
+  process.env.NEXT_PUBLIC_STORE_URL ||
+  (process.env.NEXT_PUBLIC_SERVICES_UNIFIED ? "/" : "http://localhost:3000");
 
 export default function AdminNotFound() {
   return (
