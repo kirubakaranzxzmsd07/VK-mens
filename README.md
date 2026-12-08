@@ -35,11 +35,12 @@ Copy `.env.example` into `store/.env.local` and `admin/.env.local` and populate 
 - `supabase/` — Shared SQL schema, RLS policies, functions, and seed migrations
 
 ### 3. Run Supabase Migrations
-Apply all four SQL files in `supabase/migrations/` in order using the Supabase SQL Editor or Supabase CLI:
+Apply all five SQL files in `supabase/migrations/` in order using the Supabase SQL Editor or Supabase CLI:
 1. `supabase/migrations/001_initial_schema.sql` — All 20+ normalized tables, foreign keys, constraints, and indexes.
 2. `supabase/migrations/002_rls_and_functions.sql` — Row Level Security policies, auth signup trigger, `product-media` storage bucket, and concurrency-safe RPCs (`confirm_order_and_deduct_inventory`, `restore_order_inventory`).
 3. `supabase/migrations/003_seed_editorial_catalog.sql` — Sample test catalog (36 Under-INR-999 products across the 7 categories), coupons, homepage banners, and lookbook plates.
 4. `supabase/migrations/004_cloudinary_gallery_schema.sql` — Cloudinary `public_id` tracking, 4–6 image gallery `image_type`/`is_approved` enforcement, `set_primary_product_image` RPC, `image_discovery_cache`, and strict active+approved-image RLS.
+5. `supabase/migrations/005_nova_ecosystem_extensions.sql` — Extended schema additions and policies for the unified catalog and fulfillment flow.
 
 ### 4. Grant Admin Privileges
 Sign up an account on `/account`, then promote that user to `admin` in the Supabase SQL Editor:
@@ -61,6 +62,12 @@ npm run test         # Runs store Vitest suite
 npm run lint         # Runs ESLint across store & admin
 npm run build        # Builds both store & admin
 ```
+
+### 6. Vercel Monorepo Deployment
+Deploy `store/` and `admin/` as **two separate Vercel projects** linked to this Git repository:
+- **Storefront Project:** Set Vercel **Root Directory** to `store` (`store/vercel.json`).
+- **Admin Project:** Set Vercel **Root Directory** to `admin` (`admin/vercel.json`).
+Leave **Build Command** and **Output Directory** as Next.js defaults (leaving Root Directory blank causes `[STATIC_BUILD_NO_OUT_DIR]`).
 
 ---
 

@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/out
+**/*.tsbuildinfo
+.git
+.vercel
+.vk-preview-db.json
+**/.env
+**/.env.*
+!**/.env.example

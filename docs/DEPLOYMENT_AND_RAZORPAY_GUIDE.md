@@ -50,13 +50,26 @@
 
 ---
 
-## 5. Vercel & Custom Domain Deployment
+## 5. Vercel & Custom Domain Deployment (Two-Project Monorepo)
 
-1. Push this repository to **GitHub** (ensure `.env.local` is excluded via `.gitignore`).
-2. Run all four Supabase migrations (`001` through `004`) in order.
-3. Import the repository into **Vercel**.
-4. Add all variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables**.
-   - Never expose `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_API_SECRET`, `PIXABAY_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPROCKET_PASSWORD`, or `RESEND_API_KEY` with a `NEXT_PUBLIC_` prefix.
-5. Set `NEXT_PUBLIC_SITE_URL` to your production custom domain (e.g., `https://vkformen.in`).
-6. Deploy and attach your custom domain in **Vercel -> Domains**.
-7. Update your **Supabase -> Authentication -> URL Configuration** (`Site URL` and `Redirect URLs`) to include `https://vkformen.in/**`.
+This repository is an **npm workspaces monorepo** containing two separate Next.js 16 apps:
+- `store/` — Customer Storefront & store APIs
+- `admin/` — Atelier Admin Console & admin APIs
+
+> **Important (Avoiding `[STATIC_BUILD_NO_OUT_DIR]`):** Never leave Vercel's **Root Directory** blank (`.`). Because the root `package.json` only orchestrates workspaces and has no `next` dependency, leaving Root Directory blank causes Vercel to treat the root as a static site and fail with `No Output Directory named "public" found`. Instead, import the same Git repository into **two separate Vercel projects** (`store` and `admin`).
+
+1. Push this repository to **GitHub** (ensure `.env.local` and `node_modules` are excluded via `.gitignore`).
+2. Run all five Supabase migrations (`001` through `005` in `supabase/migrations/`) in order so the Storefront and Admin Console share live orders, returns, and messages in production.
+3. **Create Vercel Project 1 (Storefront):**
+   - Import your GitHub repository in **Vercel**.
+   - In **Project Settings -> Build & Deployment -> Root Directory**, set it to **`store`** (leave *"Include source files outside of the Root Directory in the Build Step"* enabled; `store/vercel.json` enforces `"framework": "nextjs"`).
+   - Leave **Build Command**, **Install Command**, and **Output Directory** as Next.js defaults (do **not** set Output Directory to `public`).
+   - Add all variables from `.env.example` under **Environment Variables** (keep `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_API_SECRET`, `PIXABAY_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPROCKET_PASSWORD`, and `RESEND_API_KEY` server-only).
+   - Set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_STORE_URL` to your storefront domain (e.g., `https://vkformen.in`), and `NEXT_PUBLIC_ADMIN_URL` to your admin domain (e.g., `https://admin.vkformen.in`).
+4. **Create Vercel Project 2 (Admin Console):**
+   - Import the same GitHub repository as a second Vercel project.
+   - Set **Root Directory** to **`admin`** (`admin/vercel.json` enforces `"framework": "nextjs"`).
+   - Leave **Build Command**, **Install Command**, and **Output Directory** as Next.js defaults.
+   - Add the matching Supabase, Cloudinary, Pixabay, Shiprocket, and Resend environment variables, set `NEXT_PUBLIC_ADMIN_URL` to your admin domain, and point `NEXT_PUBLIC_SITE_URL` + `NEXT_PUBLIC_STORE_URL` to your storefront domain.
+5. Attach custom domains in **Vercel -> Domains** and point Razorpay (`https://<store-domain>/api/webhooks/razorpay`) and Shiprocket (`https://<store-domain>/api/webhooks/shiprocket`) webhooks to the Storefront domain.
+6. Update your **Supabase -> Authentication -> URL Configuration** (`Site URL` and `Redirect URLs`) to include both `https://vkformen.in/**` and `https://admin.vkformen.in/**`.
