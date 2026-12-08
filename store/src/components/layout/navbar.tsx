@@ -14,6 +14,7 @@ import {
   Menu,
   PackageSearch,
   Search,
+  Shield,
   ShoppingBag,
   User,
   X,
