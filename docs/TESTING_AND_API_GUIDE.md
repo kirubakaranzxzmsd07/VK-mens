@@ -8,14 +8,14 @@ Copy `.env.example` to `.env.local` and configure:
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
 - `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`
-- `PIXABAY_API_KEY`
 
 Apply SQL migrations in order in Supabase SQL Editor:
 1. `supabase/migrations/001_initial_schema.sql`
 2. `supabase/migrations/002_rls_and_functions.sql`
 3. `supabase/migrations/003_seed_editorial_catalog.sql`
-4. `supabase/migrations/004_cloudinary_pixabay_media.sql`
+4. `supabase/migrations/004_cloudinary_gallery_schema.sql`
 5. `supabase/migrations/005_nova_ecosystem_extensions.sql`
+6. `supabase/migrations/006_security_and_data_fixes.sql`
 
 > **Graceful Demo Mode**: Without `.env.local`, the storefront, curated `/collections/[slug]` pages, live `/search`, cart & wishlist drawers, `/api/coupons/validate` (`ATELIER10`, `VK150`, `VKATELIER10`, `VKCOMBO150`), `/api/reviews`, and `/track-order` (`VK-DEMO-2026`) all run directly against the curated catalog and verified test helpers.
 
@@ -44,8 +44,8 @@ Apply SQL migrations in order in Supabase SQL Editor:
 Stop any running `next dev` server before running a production build on Windows:
 
 ```powershell
-npx tsc --noEmit
-npx vitest run
+npm run typecheck
+npm test
 npm run lint
 npm run build
 ```

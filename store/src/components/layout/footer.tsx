@@ -241,7 +241,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#EAE1D5]/70">
+        <div className="mt-16 pt-8 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-xs text-[#EAE1D5]/70">
           <p>&copy; 2026 VK FOR MEN. All rights reserved.</p>
           <p className="uppercase tracking-[0.18em]">
             Secured by Razorpay &middot; Dispatched via Shiprocket

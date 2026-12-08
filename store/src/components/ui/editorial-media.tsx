@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import {
+  cloudinaryLoader,
   getOptimizedImageUrl,
+  isCloudinaryUrl,
   type CloudinaryPreset,
 } from "@/lib/media/cloudinary-urls";
 
@@ -56,6 +58,7 @@ function ImageWithFallback({
         alt={alt}
         fill
         unoptimized={unoptimized}
+        loader={isCloudinaryUrl(resolvedSrc) ? cloudinaryLoader : undefined}
         preload={preload}
         loading={preload ? undefined : "lazy"}
         sizes={sizes}

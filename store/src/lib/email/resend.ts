@@ -34,6 +34,11 @@ async function sendEmailSafe(params: {
       subject: params.subject,
       html: params.html,
     });
+    // Resend reports most failures in `error` instead of throwing
+    if (res.error) {
+      await logServerError("resend.send", res.error, { to: params.to, subject: params.subject });
+      return { sent: false as const, reason: "Email dispatch failed" };
+    }
     return { sent: true as const, id: res.data?.id ?? null };
   } catch (error) {
     await logServerError("resend.send", error, { to: params.to, subject: params.subject });

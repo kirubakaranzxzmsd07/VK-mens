@@ -158,5 +158,6 @@ export const couponAdminSchema = z.object({
   min_order_amount: z.number().min(0).default(0),
   max_discount_amount: z.number().min(0).nullable().optional(),
   usage_limit: z.number().int().positive().nullable().optional(),
+  once_per_customer: z.boolean().default(false),
   is_active: z.boolean().default(true),
 });

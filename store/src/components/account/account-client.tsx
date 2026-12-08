@@ -39,7 +39,7 @@ import {
 } from "@/lib/orders/preview-client";
 import { formatINR } from "@/lib/utils";
 import type { Address, Product } from "@/types/database";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "@/components/shop/product-card";
@@ -743,8 +743,8 @@ export function AccountClient({
           {ordersState.length === 0 ? (
             <div className="border border-[#CE936D]/60 bg-[#E7CBB4]/35 p-12 text-center space-y-4">
               <p className="font-serif text-2xl">No Orders Yet</p>
-              <Link href="/shop">
-                <Button>Explore Collection</Button>
+              <Link href="/shop" className={buttonStyles()}>
+                Explore Collection
               </Link>
             </div>
           ) : (

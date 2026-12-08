@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Supabase service key missing" }, { status: 503 });
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid status update" }, { status: 400 });
@@ -51,11 +51,31 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  if (orderStatus === "cancelled" || orderStatus === "refunded") {
+  // Rules that keep money and stock correct
+  if (orderStatus === "refunded") {
+    return NextResponse.json(
+      { error: "Use the Refund button to refund an order. It returns the money and updates the order." },
+      { status: 400 }
+    );
+  }
+  if (["cancelled", "refunded"].includes(order.order_status) && orderStatus !== order.order_status) {
+    return NextResponse.json(
+      { error: "A cancelled or refunded order can't be reopened." },
+      { status: 400 }
+    );
+  }
+  if (orderStatus === "cancelled" && order.payment_status === "Captured") {
+    return NextResponse.json(
+      { error: "This order is paid. Use the Refund button to cancel it and return the money." },
+      { status: 400 }
+    );
+  }
+
+  if (orderStatus === "cancelled") {
     await admin.rpc("restore_order_inventory", {
       p_order_id: orderId,
-      p_order_status: orderStatus,
-      p_payment_status: orderStatus === "refunded" ? "Refunded" : null,
+      p_order_status: "cancelled",
+      p_payment_status: null,
     });
 
     const shipment = Array.isArray(order.shipments)
@@ -68,7 +88,7 @@ export async function PATCH(request: NextRequest) {
     await sendCancellationOrRefundEmail({
       to: order.email,
       orderNumber: order.order_number,
-      type: orderStatus,
+      type: "cancelled",
     });
 
     return NextResponse.json({ ok: true });
@@ -76,7 +96,11 @@ export async function PATCH(request: NextRequest) {
 
   const { error } = await admin
     .from("orders")
-    .update({ order_status: orderStatus })
+    .update({
+      order_status: orderStatus,
+      // Start of the return window
+      ...(orderStatus === "delivered" ? { delivered_at: new Date().toISOString() } : {}),
+    })
     .eq("id", orderId);
 
   if (error) {

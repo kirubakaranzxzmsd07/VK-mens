@@ -1,16 +1,30 @@
+import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendDeliveryEmail, sendDispatchEmail } from "@/lib/email/resend";
 import { hasSupabaseAdminEnv } from "@/lib/utils";
 import { logServerError } from "@/lib/monitoring/logger";
+import { mapShiprocketStatus } from "@/lib/orders/order-rules";
+
+/** Compare two secrets without leaking timing information. */
+function tokenMatches(expected: string, received: string | null): boolean {
+  if (!received) return false;
+  const a = crypto.createHash("sha256").update(expected).digest();
+  const b = crypto.createHash("sha256").update(received).digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(request: NextRequest) {
+  // The token is required: without it anyone could mark orders as delivered
   const configuredToken = process.env.SHIPROCKET_WEBHOOK_TOKEN;
-  if (configuredToken) {
-    const headerToken = request.headers.get("x-api-key");
-    if (headerToken !== configuredToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!configuredToken) {
+    return NextResponse.json(
+      { error: "SHIPROCKET_WEBHOOK_TOKEN is not configured." },
+      { status: 503 }
+    );
+  }
+  if (!tokenMatches(configuredToken, request.headers.get("x-api-key"))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   if (!hasSupabaseAdminEnv()) {
@@ -29,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const admin = createSupabaseAdminClient();
     const awb = body.awb;
-    const statusText = (body.current_status || "").toLowerCase();
+    const shippingStatus = mapShiprocketStatus(body.current_status);
 
     if (!awb) {
       return NextResponse.json({ received: true });
@@ -61,11 +75,13 @@ export async function POST(request: NextRequest) {
       .eq("id", shipment.order_id)
       .single();
 
-    if (order) {
-      if (statusText.includes("delivered") && order.order_status !== "delivered") {
+    // Cancelled or refunded orders keep their status; only the shipment row is updated.
+    // "Undelivered" and "RTO ..." (parcel coming back to you) never mark an order delivered.
+    if (order && !["cancelled", "refunded"].includes(order.order_status)) {
+      if (shippingStatus === "delivered" && order.order_status !== "delivered") {
         await admin
           .from("orders")
-          .update({ order_status: "delivered" })
+          .update({ order_status: "delivered", delivered_at: new Date().toISOString() })
           .eq("id", order.id);
 
         await sendDeliveryEmail({
@@ -73,9 +89,7 @@ export async function POST(request: NextRequest) {
           orderNumber: order.order_number,
         });
       } else if (
-        (statusText.includes("shipped") ||
-          statusText.includes("transit") ||
-          statusText.includes("picked")) &&
+        shippingStatus === "shipped" &&
         order.order_status !== "shipped" &&
         order.order_status !== "delivered"
       ) {

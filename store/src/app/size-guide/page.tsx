@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Size & Fit Guide",
@@ -69,8 +69,8 @@ export default function SizeGuidePage() {
       </section>
 
       <div className="pt-4">
-        <Link href="/shop">
-          <Button>Return to Shop</Button>
+        <Link href="/shop" className={buttonStyles()}>
+          Return to Shop
         </Link>
       </div>
     </div>

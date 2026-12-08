@@ -225,6 +225,7 @@ export function AdminDashboardClient(props: AdminProps) {
     discount_type: "percentage" as "percentage" | "fixed",
     discount_value: 10,
     min_order_amount: 599,
+    once_per_customer: false,
   });
 
   // CMS Forms
@@ -274,7 +275,7 @@ export function AdminDashboardClient(props: AdminProps) {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         void syncFromStore(false);
       }
-    }, 5000);
+    }, 30000); // every 30 s is enough and keeps database load low
     return () => clearInterval(interval);
   }, [syncFromStore]);
 
@@ -802,6 +803,7 @@ export function AdminDashboardClient(props: AdminProps) {
           starts_at: null,
           expires_at: null,
           is_active: true,
+          once_per_customer: newCoupon.once_per_customer,
         },
         ...prev,
       ]);
@@ -2033,7 +2035,10 @@ export function AdminDashboardClient(props: AdminProps) {
                         <option value="shipped">shipped</option>
                         <option value="delivered">delivered</option>
                         <option value="cancelled">cancelled</option>
-                        <option value="refunded">refunded</option>
+                        {/* Refunds go through the Refund button, which returns the money */}
+                        <option value="refunded" disabled>
+                          refunded (use Refund)
+                        </option>
                       </select>
                     </div>
                   </div>
@@ -2502,6 +2507,16 @@ export function AdminDashboardClient(props: AdminProps) {
                 }
               />
             </div>
+            <label className="flex items-center gap-2 text-xs text-[#39303C]">
+              <input
+                type="checkbox"
+                checked={newCoupon.once_per_customer}
+                onChange={(e) =>
+                  setNewCoupon({ ...newCoupon, once_per_customer: e.target.checked })
+                }
+              />
+              One use per customer (e.g. a first-order coupon)
+            </label>
             <Button type="submit">Create Coupon</Button>
           </form>
 
@@ -2524,6 +2539,7 @@ export function AdminDashboardClient(props: AdminProps) {
                       : `${formatINR(cp.discount_value)} off`}{" "}
                     &middot; Min {formatINR(cp.min_order_amount)} &middot; Used{" "}
                     {cp.used_count} times
+                    {cp.once_per_customer && <> &middot; 1 per customer</>}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

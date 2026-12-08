@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -17,14 +17,12 @@ export default function NotFound() {
           archive. Browse our full collection instead.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <Link href="/shop">
-            <Button>
-              <span>Shop All Menswear</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+          <Link href="/shop" className={buttonStyles()}>
+            <span>Shop All Menswear</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link href="/">
-            <Button variant="outline">Return Home</Button>
+          <Link href="/" className={buttonStyles({ variant: "outline" })}>
+            Return Home
           </Link>
         </div>
       </div>

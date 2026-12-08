@@ -14,7 +14,6 @@ import {
   Menu,
   PackageSearch,
   Search,
-  Shield,
   ShoppingBag,
   User,
   X,
@@ -274,7 +273,6 @@ export function Navbar() {
               <Shield className="h-4 w-4 stroke-[1.5]" />
               <span className="hidden 2xl:inline">Admin</span>
             </a>
-
             <button
               type="button"
               onClick={openWishlist}

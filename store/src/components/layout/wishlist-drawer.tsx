@@ -7,7 +7,7 @@ import { Heart, ShoppingBag, Trash2, X } from "lucide-react";
 import { useStore } from "@/context/store-context";
 import { SAMPLE_PRODUCTS } from "@/lib/catalog/fallback-data";
 import { formatINR } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { EditorialMediaFrame } from "@/components/ui/editorial-media";
 import { Badge } from "@/components/ui/badge";
 
@@ -103,8 +103,8 @@ export function WishlistDrawer() {
                       wardrobe list.
                     </p>
                   </div>
-                  <Link href="/shop" onClick={closeWishlist}>
-                    <Button>Explore Catalogue</Button>
+                  <Link href="/shop" onClick={closeWishlist} className={buttonStyles()}>
+                    Explore Catalogue
                   </Link>
                 </div>
               ) : (
@@ -184,10 +184,12 @@ export function WishlistDrawer() {
             </div>
 
             <div className="border-t border-[#CE936D] bg-[#E7CBB4]/60 px-6 py-4 flex items-center justify-between gap-3">
-              <Link href="/account?tab=wishlist" onClick={closeWishlist} className="w-full">
-                <Button variant="charcoal" className="w-full">
-                  View Full Wishlist in Account
-                </Button>
+              <Link
+                href="/account?tab=wishlist"
+                onClick={closeWishlist}
+                className={buttonStyles({ variant: "charcoal", className: "w-full" })}
+              >
+                View Full Wishlist in Account
               </Link>
             </div>
           </motion.aside>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 const STORE_URL =
   process.env.NEXT_PUBLIC_STORE_URL ||
@@ -21,17 +21,18 @@ export default function AdminNotFound() {
           or open the customer storefront.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <Link href="/admin">
-            <Button>
-              <ArrowLeft className="h-4 w-4" />
-              <span>Admin Console</span>
-            </Button>
+          <Link href="/" className={buttonStyles()}>
+            <ArrowLeft className="h-4 w-4" />
+            <span>Admin Console</span>
           </Link>
-          <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline">
-              <span>View Storefront</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Button>
+          <a
+            href={STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonStyles({ variant: "outline" })}
+          >
+            <span>View Storefront</span>
+            <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
       </div>

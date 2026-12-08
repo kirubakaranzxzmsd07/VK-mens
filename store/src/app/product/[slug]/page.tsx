@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getProductBySlug, getProducts } from "@/lib/catalog/queries";
-import { SAMPLE_REVIEWS } from "@/lib/catalog/nova-collections";
+import {
+  getApprovedReviews,
+  getProductBySlug,
+  getProducts,
+} from "@/lib/catalog/queries";
 import { ProductDetailClient } from "@/components/product/product-detail-client";
 
 export async function generateMetadata({
@@ -49,9 +52,8 @@ async function ProductContent({
           ),
         ].slice(0, 8);
 
-  const productReviews = SAMPLE_REVIEWS.filter(
-    (r) => r.product_id === product.id
-  );
+  // Real, approved reviews only
+  const productReviews = await getApprovedReviews({ productId: product.id });
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vkformen.in";
   const primaryImg = product.images[0]?.url
@@ -88,7 +90,10 @@ async function ProductContent({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // "<" is escaped so text from a product can never close this script tag
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <ProductDetailClient
         key={product.id}

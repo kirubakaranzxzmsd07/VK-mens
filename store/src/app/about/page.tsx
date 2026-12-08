@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Layers, Ruler, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 import { EditorialMediaFrame } from "@/components/ui/editorial-media";
 
 export const metadata: Metadata = {
@@ -29,16 +29,15 @@ export default function AboutPage() {
             priced under ₹999.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/shop">
-              <Button size="lg">
-                <span>Explore Full Collection</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link href="/shop" className={buttonStyles({ size: "lg" })}>
+              <span>Explore Full Collection</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/lookbook">
-              <Button variant="outline" size="lg">
-                View Seasonal Lookbook
-              </Button>
+            <Link
+              href="/lookbook"
+              className={buttonStyles({ variant: "outline", size: "lg" })}
+            >
+              View Seasonal Lookbook
             </Link>
           </div>
         </div>

@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { newsletterSchema } from "@/lib/validation/schemas";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { savePreviewSubscriber } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(`newsletter:${getClientIp(request)}`, 10, 60_000);
+  const rl = await checkSharedRateLimit(`newsletter:${getClientIp(request)}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
@@ -22,6 +23,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Sign-up is unavailable right now." }, { status: 503 });
+      }
       savePreviewSubscriber(parsed.data.email, parsed.data.source);
       return NextResponse.json({
         subscribed: true,

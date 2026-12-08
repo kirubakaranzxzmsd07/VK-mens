@@ -10,7 +10,7 @@ import {
   SAMPLE_PRODUCTS,
 } from "@/lib/catalog/fallback-data";
 import { formatINR } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { EditorialMediaFrame } from "@/components/ui/editorial-media";
 
 const FREE_SHIPPING_THRESHOLD = 1499;
@@ -166,8 +166,12 @@ export function CartDrawer() {
                       Add garments from any category to get started.
                     </p>
                   </div>
-                  <Link href="/shop" onClick={closeCart}>
-                    <Button variant="default">Explore Shop</Button>
+                  <Link
+                    href="/shop"
+                    onClick={closeCart}
+                    className={buttonStyles({ variant: "default" })}
+                  >
+                    Explore Shop
                   </Link>
                 </div>
               ) : (
@@ -414,10 +418,12 @@ export function CartDrawer() {
                     {formatINR(estimatedTotal)}
                   </span>
                 </div>
-                <Link href="/checkout" onClick={closeCart} className="block">
-                  <Button className="w-full" size="lg">
-                    Proceed to Checkout
-                  </Button>
+                <Link
+                  href="/checkout"
+                  onClick={closeCart}
+                  className={buttonStyles({ size: "lg", className: "w-full" })}
+                >
+                  Proceed to Checkout
                 </Link>
               </div>
             )}

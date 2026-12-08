@@ -1,5 +1,6 @@
 import "server-only";
 import { calculateTieredShippingFee } from "@/lib/pricing";
+import { getBoxSize, getChargeableWeightKg } from "@/lib/orders/order-rules";
 
 const SHIPROCKET_BASE = "https://apiv2.shiprocket.in/v1/external";
 
@@ -83,7 +84,8 @@ export async function checkServiceability(params: {
   cod: boolean;
 }): Promise<ServiceabilityQuote> {
   const pickupPincode = process.env.SHIPROCKET_PICKUP_PINCODE || "400001";
-  const weightKg = Math.max(0.5, Math.round((params.weightGrams / 1000) * 100) / 100);
+  // Quote the same weight the courier will bill (real or volumetric, whichever is higher)
+  const weightKg = getChargeableWeightKg(params.weightGrams);
 
   if (!hasShiprocketConfig()) {
     return {
@@ -205,6 +207,7 @@ export async function createShiprocketShipment(params: {
   const [firstName, ...rest] = params.shippingAddress.full_name.trim().split(" ");
   const lastName = rest.join(" ") || "-";
   const pickupLocation = process.env.SHIPROCKET_PICKUP_LOCATION || "Primary";
+  const box = getBoxSize();
 
   const payload = {
     order_id: params.orderNumber,
@@ -229,9 +232,9 @@ export async function createShiprocketShipment(params: {
     })),
     payment_method: params.paymentMethod === "cod" ? "COD" : "Prepaid",
     sub_total: params.subtotal,
-    length: 36,
-    breadth: 28,
-    height: 8,
+    length: box.length,
+    breadth: box.breadth,
+    height: box.height,
     weight: Math.max(0.5, Math.round((params.weightGrams / 1000) * 100) / 100),
   };
 
@@ -316,7 +319,34 @@ export async function cancelShiprocketOrder(shiprocketOrderId: string) {
   });
 }
 
+/** Where returned parcels should go. Set SHIPROCKET_RETURN_* in .env.local. */
+function getReturnAddress() {
+  const address = process.env.SHIPROCKET_RETURN_ADDRESS;
+  const city = process.env.SHIPROCKET_RETURN_CITY;
+  const state = process.env.SHIPROCKET_RETURN_STATE;
+  const phone = process.env.SHIPROCKET_RETURN_PHONE;
+  const pincode =
+    process.env.SHIPROCKET_RETURN_PINCODE || process.env.SHIPROCKET_PICKUP_PINCODE;
+
+  if (!address || !city || !state || !phone || !pincode) {
+    throw new Error(
+      "Return address is not set. Add SHIPROCKET_RETURN_ADDRESS, _CITY, _STATE, _PHONE and _PINCODE to your environment."
+    );
+  }
+
+  return {
+    name: process.env.SHIPROCKET_RETURN_NAME || "VK FOR MEN",
+    address,
+    city,
+    state,
+    phone,
+    pincode,
+  };
+}
+
 export async function createShiprocketReturn(params: {
+  /** Makes the Shiprocket order id unique, e.g. the first part of our return id */
+  returnRef: string;
   orderNumber: string;
   orderDateIso: string;
   customerName: string;
@@ -336,12 +366,15 @@ export async function createShiprocketReturn(params: {
     return { configured: false as const, returnId: null };
   }
 
+  const destination = getReturnAddress();
+  const box = getBoxSize();
+
   const res = await shiprocketRequest<{ order_id: number }>(
     "/orders/create/return",
     {
       method: "POST",
       body: JSON.stringify({
-        order_id: `RET-${params.orderNumber}`,
+        order_id: `RET-${params.orderNumber}-${params.returnRef}`,
         order_date: params.orderDateIso.slice(0, 10),
         pickup_customer_name: params.customerName,
         pickup_address: params.address.line1,
@@ -351,14 +384,14 @@ export async function createShiprocketReturn(params: {
         pickup_pincode: params.address.postal_code,
         pickup_email: params.email,
         pickup_phone: params.phone.replace(/\D/g, "").slice(-10),
-        shipping_customer_name: "VK FOR MEN Atelier",
-        shipping_address: "VK FOR MEN Returns Hub",
-        shipping_city: "Mumbai",
+        shipping_customer_name: destination.name,
+        shipping_address: destination.address,
+        shipping_city: destination.city,
         shipping_country: "India",
-        shipping_pincode: process.env.SHIPROCKET_PICKUP_PINCODE || "400001",
-        shipping_state: "Maharashtra",
+        shipping_pincode: destination.pincode,
+        shipping_state: destination.state,
         shipping_email: process.env.SHIPROCKET_EMAIL,
-        shipping_phone: "9999999999",
+        shipping_phone: destination.phone,
         order_items: params.items.map((i) => ({
           name: i.name,
           sku: i.sku,
@@ -367,9 +400,9 @@ export async function createShiprocketReturn(params: {
         })),
         payment_method: "Prepaid",
         sub_total: params.subtotal,
-        length: 34,
-        breadth: 26,
-        height: 8,
+        length: box.length,
+        breadth: box.breadth,
+        height: box.height,
         weight: 0.8,
       }),
     }

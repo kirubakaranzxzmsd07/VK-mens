@@ -2,13 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { returnRequestSchema } from "@/lib/validation/schemas";
-import { createShiprocketReturn } from "@/lib/shiprocket";
 import {
   getAllPreviewOrders,
   savePreviewContactMessage,
   savePreviewReturn,
 } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
+import { isWithinReturnWindow } from "@/lib/orders/order-rules";
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,6 +22,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Returns are unavailable right now." }, { status: 503 });
+      }
       const matchedOrder = getAllPreviewOrders().find(
         (o) =>
           o.id === parsed.data.orderId ||
@@ -74,48 +77,52 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    if (
-      parsed.data.type !== "issue_report" &&
-      !["delivered", "shipped"].includes(order.order_status)
-    ) {
-      return NextResponse.json(
-        { error: "Returns or exchanges can only be requested for shipped or delivered orders." },
-        { status: 400 }
-      );
-    }
+    if (parsed.data.type !== "issue_report") {
+      // Returns and exchanges: delivered orders only, inside the return window
+      if (order.order_status !== "delivered") {
+        return NextResponse.json(
+          { error: "Returns or exchanges can be requested once your order is delivered." },
+          { status: 400 }
+        );
+      }
 
-    let shiprocketReturnId: string | null = null;
-    try {
-      const orderItems = (order.items ?? []) as Array<{
-        product_name: string;
-        sku: string;
-        unit_price: number;
-      }>;
-      const srItems = parsed.data.items.map((reqItem) => {
+      const windowDays = Number(process.env.RETURN_WINDOW_DAYS || 7);
+      if (!isWithinReturnWindow(order.delivered_at ?? order.updated_at, new Date(), windowDays)) {
+        return NextResponse.json(
+          { error: `The ${windowDays}-day return window for this order has ended.` },
+          { status: 400 }
+        );
+      }
+
+      // Only items (and quantities) that are really in this order
+      const orderItems = (order.items ?? []) as Array<{ sku: string; quantity: number }>;
+      const wrongItem = parsed.data.items.find((reqItem) => {
         const match = orderItems.find((o) => o.sku === reqItem.sku);
-        return {
-          name: match?.product_name || reqItem.sku,
-          sku: reqItem.sku,
-          quantity: reqItem.quantity,
-          price: Number(match?.unit_price || 0),
-        };
+        return !match || reqItem.quantity > match.quantity;
       });
+      if (wrongItem) {
+        return NextResponse.json(
+          { error: "The selected items don't match this order." },
+          { status: 400 }
+        );
+      }
 
-      const srRet = await createShiprocketReturn({
-        orderNumber: order.order_number,
-        orderDateIso: order.created_at,
-        customerName: order.shipping_address?.full_name || "Customer",
-        email: order.email,
-        phone: order.phone,
-        address: order.shipping_address,
-        items: srItems,
-        subtotal: srItems.reduce((s, i) => s + i.price * i.quantity, 0),
-      });
-      shiprocketReturnId = srRet.returnId;
-    } catch {
-      // Non-blocking: admin can schedule pickup later
+      // One open request per order at a time
+      const { data: openRequests } = await admin
+        .from("returns")
+        .select("id")
+        .eq("order_id", order.id)
+        .in("status", ["requested", "approved", "pickup_scheduled", "received"])
+        .limit(1);
+      if ((openRequests ?? []).length > 0) {
+        return NextResponse.json(
+          { error: "A return request for this order is already open." },
+          { status: 409 }
+        );
+      }
     }
 
+    // The courier pickup is booked by an admin after approving the request
     const { data: created, error } = await admin
       .from("returns")
       .insert({
@@ -126,7 +133,6 @@ export async function POST(request: NextRequest) {
         details: parsed.data.details || null,
         items: parsed.data.items,
         status: "requested",
-        shiprocket_return_id: shiprocketReturnId,
       })
       .select("*")
       .single();

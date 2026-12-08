@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 const FAQ_ITEMS = [
   {
@@ -87,11 +87,11 @@ export default function FaqPage() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Link href="/track-order">
-            <Button variant="outline">Track Order</Button>
+          <Link href="/track-order" className={buttonStyles({ variant: "outline" })}>
+            Track Order
           </Link>
-          <Link href="/contact">
-            <Button>Contact Us</Button>
+          <Link href="/contact" className={buttonStyles()}>
+            Contact Us
           </Link>
         </div>
       </div>

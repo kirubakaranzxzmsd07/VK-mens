@@ -51,3 +51,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   )
 );
 Button.displayName = "Button";
+
+/**
+ * Button look for links: <Link href="/shop" className={buttonStyles()}>.
+ * Use this instead of a <Button> inside a <Link>, which gives keyboard users
+ * two tab stops for one action.
+ */
+export function buttonStyles({
+  variant,
+  size,
+  className,
+}: VariantProps<typeof buttonVariants> & { className?: string } = {}) {
+  return cn(buttonVariants({ variant, size, className }));
+}

@@ -5,6 +5,18 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+// Business details that Indian e-commerce rules ask you to show
+// (legal name, address, customer care and grievance officer).
+// Fill these in .env.local; empty values are simply not shown.
+const BUSINESS = {
+  legalName: process.env.NEXT_PUBLIC_BUSINESS_LEGAL_NAME,
+  address: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS,
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
+  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE,
+  grievanceName: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME,
+  grievanceEmail: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_EMAIL,
+};
+
 const REPORT_TYPES = [
   { value: "inquiry", label: "General Concierge Inquiry" },
   { value: "order_issue", label: "Report Order / Item Issue" },
@@ -92,6 +104,36 @@ function ContactContent() {
               </strong>
               Monday – Saturday, 10:00 AM – 7:00 PM IST
             </p>
+            {BUSINESS.legalName && (
+              <p>
+                <strong className="text-[#0D0A0C] uppercase text-[11px] tracking-[0.18em] block">
+                  Business
+                </strong>
+                {BUSINESS.legalName}
+                {BUSINESS.address && (
+                  <>
+                    <br />
+                    {BUSINESS.address}
+                  </>
+                )}
+              </p>
+            )}
+            {(BUSINESS.supportEmail || BUSINESS.supportPhone) && (
+              <p>
+                <strong className="text-[#0D0A0C] uppercase text-[11px] tracking-[0.18em] block">
+                  Customer Care
+                </strong>
+                {[BUSINESS.supportEmail, BUSINESS.supportPhone].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {BUSINESS.grievanceName && (
+              <p>
+                <strong className="text-[#0D0A0C] uppercase text-[11px] tracking-[0.18em] block">
+                  Grievance Officer
+                </strong>
+                {[BUSINESS.grievanceName, BUSINESS.grievanceEmail].filter(Boolean).join(" · ")}
+              </p>
+            )}
           </div>
         </div>
 

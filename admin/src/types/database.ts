@@ -181,6 +181,8 @@ export interface Coupon {
   starts_at: string | null;
   expires_at: string | null;
   is_active: boolean;
+  /** Each customer (email, phone or account) can use it only once */
+  once_per_customer?: boolean;
 }
 
 export interface ProductReview {

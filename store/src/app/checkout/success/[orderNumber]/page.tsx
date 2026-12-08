@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 async function OrderNumberBadge({
   params,
@@ -20,10 +20,11 @@ async function OrderNumberBadge({
         </p>
       </div>
       <div>
-        <Link href={`/track-order?order=${encodeURIComponent(orderNumber)}`}>
-          <Button variant="bronze" size="sm">
-            Track This Order Reference
-          </Button>
+        <Link
+          href={`/track-order?order=${encodeURIComponent(orderNumber)}`}
+          className={buttonStyles({ variant: "bronze", size: "sm" })}
+        >
+          Track This Order Reference
         </Link>
       </div>
     </div>
@@ -66,13 +67,11 @@ export default function CheckoutSuccessPage({
       </Suspense>
 
       <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-        <Link href="/account">
-          <Button size="lg">Track in Account</Button>
+        <Link href="/account" className={buttonStyles({ size: "lg" })}>
+          Track in Account
         </Link>
-        <Link href="/shop">
-          <Button variant="outline" size="lg">
-            Continue Exploring
-          </Button>
+        <Link href="/shop" className={buttonStyles({ variant: "outline", size: "lg" })}>
+          Continue Exploring
         </Link>
       </div>
     </div>

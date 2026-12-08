@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Order Confirmation Lookup",
@@ -27,18 +27,17 @@ export default function CheckoutSuccessIndexPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-        <Link href="/track-order">
-          <Button size="lg">Track Order Status</Button>
+        <Link href="/track-order" className={buttonStyles({ size: "lg" })}>
+          Track Order Status
         </Link>
-        <Link href="/account">
-          <Button variant="outline" size="lg">
-            Client Account
-          </Button>
+        <Link
+          href="/account"
+          className={buttonStyles({ variant: "outline", size: "lg" })}
+        >
+          Client Account
         </Link>
-        <Link href="/shop">
-          <Button variant="ghost" size="lg">
-            Continue Shopping
-          </Button>
+        <Link href="/shop" className={buttonStyles({ variant: "ghost", size: "lg" })}>
+          Continue Shopping
         </Link>
       </div>
     </div>

@@ -39,14 +39,13 @@
 
 ---
 
-## 4. Cloudinary & Pixabay Image Pipeline
+## 4. Cloudinary Image Pipeline
 
 1. Create a free Cloudinary account and copy your **Cloud Name**, **API Key**, and **API Secret** into `.env.local` (server-only):
    - `CLOUDINARY_CLOUD_NAME`
    - `CLOUDINARY_API_KEY`
    - `CLOUDINARY_API_SECRET` (never expose in `NEXT_PUBLIC_` vars)
 2. Assets uploaded in `/admin` are stored deterministically under `mens-brand/products/`, `mens-brand/categories/`, `mens-brand/banners/`, and `mens-brand/lookbooks/` with `f_auto,q_auto` WebP/AVIF delivery.
-3. Add a free `PIXABAY_API_KEY` in `.env.local` to enable **Admin -> Pixabay Discovery** (24-hour cached, rate-limited stock fashion inspiration search). Never use stock photos to falsely represent brand-owned apparel.
 
 ---
 

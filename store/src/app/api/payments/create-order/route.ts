@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createOrderSchema } from "@/lib/validation/schemas";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAuthContext } from "@/lib/auth/admin";
 import { calculateCouponDiscount } from "@/lib/pricing";
@@ -12,7 +13,13 @@ import {
 import { getRazorpayClient, hasRazorpayConfig } from "@/lib/razorpay";
 import { sendOrderConfirmationEmail } from "@/lib/email/resend";
 import { logServerError } from "@/lib/monitoring/logger";
-import { generateOrderNumber, hasSupabaseAdminEnv } from "@/lib/utils";
+import {
+  generateOrderNumber,
+  hasSupabaseAdminEnv,
+  isPreviewAllowed,
+  normalizePhone,
+} from "@/lib/utils";
+import { hasUsedCoupon, isBlockedCustomer } from "@/lib/auth/customers";
 import { savePreviewOrder } from "@/lib/orders/preview-store";
 
 function resolvePreviewDiscount(code: string | null | undefined, subtotal: number): number {
@@ -27,7 +34,7 @@ function resolvePreviewDiscount(code: string | null | undefined, subtotal: numbe
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`create-order:${ip}`, 15, 60_000);
+  const rl = await checkSharedRateLimit(`create-order:${ip}`, 15, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many checkout attempts. Please wait a moment." },
@@ -49,6 +56,10 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsed.data;
+    // Saved in one format, so tracking and coupon checks can match them later
+    const email = input.email.trim().toLowerCase();
+    const phone = normalizePhone(input.phone);
+
     if (input.paymentMethod === "cod" && process.env.ENABLE_COD === "false") {
       return NextResponse.json(
         { error: "Cash on Delivery is currently disabled." },
@@ -73,6 +84,14 @@ export async function POST(request: NextRequest) {
 
     // If Supabase isn't configured yet, verify prices against SAMPLE_PRODUCTS cleanly for COD preview or Razorpay Test Mode
     if (!supabaseReady) {
+      // Never take "orders" into a local file on a live site
+      if (!isPreviewAllowed()) {
+        return NextResponse.json(
+          { error: "The store is not fully set up yet. Please try again later." },
+          { status: 503 }
+        );
+      }
+
       if (input.paymentMethod === "razorpay" && !isRazorpayTestMode) {
         return NextResponse.json(
           {
@@ -230,6 +249,14 @@ export async function POST(request: NextRequest) {
 
     const admin = createSupabaseAdminClient();
     const authCtx = await getAuthContext();
+    const userId = authCtx?.userId ?? null;
+
+    if (await isBlockedCustomer(admin, { userId, email })) {
+      return NextResponse.json(
+        { error: "This account can't place orders. Please contact support." },
+        { status: 403 }
+      );
+    }
 
     // 1. Fetch authoritative variant, product, and inventory rows from Supabase
     const variantIds = Array.from(new Set(input.items.map((i) => i.variantId)));
@@ -334,10 +361,11 @@ export async function POST(request: NextRequest) {
     let discountAmount = 0;
     let appliedCouponCode: string | null = null;
     if (input.couponCode) {
+      // Exact match only (ilike treated "%" and "_" as wildcards)
       const { data: coupon } = await admin
         .from("coupons")
         .select("*")
-        .ilike("code", input.couponCode.trim())
+        .eq("code", input.couponCode.trim().toUpperCase())
         .maybeSingle();
 
       if (!coupon) {
@@ -351,6 +379,16 @@ export async function POST(request: NextRequest) {
       if (!check.valid) {
         return NextResponse.json(
           { error: check.reason || "Coupon cannot be applied." },
+          { status: 400 }
+        );
+      }
+
+      if (
+        coupon.once_per_customer &&
+        (await hasUsedCoupon(admin, coupon.code, { userId, email, phone }))
+      ) {
+        return NextResponse.json(
+          { error: "You have already used this coupon." },
           { status: 400 }
         );
       }
@@ -397,9 +435,9 @@ export async function POST(request: NextRequest) {
       .from("orders")
       .insert({
         order_number: orderNumber,
-        user_id: authCtx?.userId ?? null,
-        email: input.email,
-        phone: input.phone,
+        user_id: userId,
+        email,
+        phone,
         shipping_address: input.shippingAddress,
         billing_address: input.shippingAddress,
         subtotal,
@@ -409,6 +447,7 @@ export async function POST(request: NextRequest) {
         total_amount: totalAmount,
         currency: "INR",
         coupon_code: appliedCouponCode,
+        total_weight_grams: totalWeightGrams,
         payment_method: input.paymentMethod,
         payment_status: "Pending",
         order_status: "pending_payment",
@@ -467,8 +506,8 @@ export async function POST(request: NextRequest) {
         const sr = await createShiprocketShipment({
           orderNumber,
           orderDateIso: createdOrder.created_at,
-          email: input.email,
-          phone: input.phone,
+          email,
+          phone,
           shippingAddress: input.shippingAddress,
           items: orderItemsPayload.map((i) => ({
             name: i.product_name,
@@ -499,7 +538,7 @@ export async function POST(request: NextRequest) {
       }
 
       await sendOrderConfirmationEmail({
-        to: input.email,
+        to: email,
         orderNumber,
         customerName: input.shippingAddress.full_name,
         items: orderItemsPayload.map((i) => ({

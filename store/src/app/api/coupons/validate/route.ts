@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { calculateCouponDiscount } from "@/lib/pricing";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 
 const schema = z.object({
   code: z.string().trim().min(2).max(40),
@@ -11,7 +12,7 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(`coupon:${getClientIp(request)}`, 20, 60_000);
+  const rl = await checkSharedRateLimit(`coupon:${getClientIp(request)}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
   }
@@ -24,6 +25,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Coupons are unavailable right now." }, { status: 503 });
+      }
       const upperCode = parsed.data.code.toUpperCase();
       if (upperCode === "ATELIER10" || upperCode === "VKATELIER10") {
         if (upperCode === "ATELIER10" && parsed.data.subtotal < 599) {
@@ -75,7 +79,7 @@ export async function POST(request: NextRequest) {
     const { data: coupon } = await admin
       .from("coupons")
       .select("*")
-      .ilike("code", parsed.data.code)
+      .eq("code", parsed.data.code.trim().toUpperCase()) // exact match, no wildcards
       .maybeSingle();
 
     if (!coupon) {

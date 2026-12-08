@@ -1,8 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
-import { hasSupabaseAdminEnv, hasSupabaseEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, hasSupabaseEnv, isPreviewAllowed } from "@/lib/utils";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
-  ALLOWED_CATEGORY_SLUGS,
   CANONICAL_CATEGORY_ORDER,
   SAMPLE_BANNERS,
   SAMPLE_CATEGORIES,
@@ -10,11 +9,13 @@ import {
   SAMPLE_PRODUCTS,
 } from "@/lib/catalog/fallback-data";
 import { getLocalInstagramImageOverrides } from "@/lib/catalog/brand-images";
+import { SAMPLE_REVIEWS } from "@/lib/catalog/nova-collections";
 import type {
   Category,
   HomepageBanner,
   LookbookEntry,
   Product,
+  ProductReview,
 } from "@/types/database";
 
 function createPublicCatalogClient() {
@@ -23,6 +24,14 @@ function createPublicCatalogClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: false } }
   );
+}
+
+/** Product cards must show what checkout charges: the lowest variant price. */
+function lowestVariantPrice(variants: Array<{ price?: unknown }>): number | null {
+  const prices = variants
+    .map((v) => Number(v.price))
+    .filter((price) => Number.isFinite(price) && price > 0);
+  return prices.length > 0 ? Math.min(...prices) : null;
 }
 
 const PRODUCT_SELECT = `
@@ -45,13 +54,9 @@ export async function getCategories(): Promise<Category[]> {
         .eq("is_active", true)
         .order("display_order", { ascending: true });
 
+      // Every active category is shown, including new ones created in admin
       if (!error && data && data.length > 0) {
-        const filtered = (data as Category[]).filter((c) =>
-          ALLOWED_CATEGORY_SLUGS.has(c.slug)
-        );
-        if (filtered.length > 0) {
-          categories = filtered;
-        }
+        categories = data as Category[];
       }
     } catch {
       categories = SAMPLE_CATEGORIES;
@@ -87,7 +92,10 @@ export async function getProducts(filters?: {
   allowAllCategories?: boolean;
   sort?: "newest" | "price_asc" | "price_desc" | "featured" | "best_sellers";
 }): Promise<Product[]> {
-  let products: Product[] = SAMPLE_PRODUCTS;
+  // Sample products are only for local preview. A live store never shows them,
+  // because they can't be bought (their ids don't exist in the database).
+  const fallbackProducts = isPreviewAllowed() ? SAMPLE_PRODUCTS : [];
+  let products: Product[] = fallbackProducts;
 
   if (hasSupabaseEnv()) {
     try {
@@ -121,6 +129,7 @@ export async function getProducts(filters?: {
             );
             return {
               ...row,
+              base_price: lowestVariantPrice(variants) ?? row.base_price,
               variants,
               images: [...(row.images ?? [])].sort(
                 (a: { sort_order: number }, b: { sort_order: number }) =>
@@ -129,11 +138,7 @@ export async function getProducts(filters?: {
             } as Product;
           })
           .filter((p) =>
-            filters?.allowAllCategories
-              ? true
-              : p.category?.slug
-                ? ALLOWED_CATEGORY_SLUGS.has(p.category.slug)
-                : false
+            filters?.allowAllCategories ? true : Boolean(p.category?.slug)
           );
 
         if (mapped.length > 0) {
@@ -141,7 +146,7 @@ export async function getProducts(filters?: {
         }
       }
     } catch {
-      products = SAMPLE_PRODUCTS;
+      products = fallbackProducts;
     }
   }
 
@@ -161,7 +166,8 @@ export async function getProducts(filters?: {
     products = products.map((product) => {
       const catSlug = product.category?.slug || "";
       const pool = overrides.byCategory[catSlug];
-      if (!pool || pool.length === 0) return product;
+      // Only sample products borrow these photos; real products keep their own
+      if (!pool || pool.length === 0 || !product.is_sample_catalog) return product;
       const idx = categoryCounters[catSlug] ?? 0;
       categoryCounters[catSlug] = idx + 1;
       const chosenUrl = pool[idx % pool.length];
@@ -312,4 +318,41 @@ export async function getLookbookEntries(): Promise<LookbookEntry[]> {
     }));
   }
   return entries;
+}
+
+/**
+ * Approved customer reviews. A live store shows only real reviews; the sample
+ * reviews are used only in local preview mode without Supabase.
+ */
+export async function getApprovedReviews(
+  options: { productId?: string; limit?: number } = {}
+): Promise<ProductReview[]> {
+  const limit = options.limit ?? 30;
+
+  if (!hasSupabaseEnv()) {
+    if (!isPreviewAllowed()) return [];
+    return SAMPLE_REVIEWS.filter(
+      (r) => !options.productId || r.product_id === options.productId
+    ).slice(0, limit);
+  }
+
+  try {
+    let query = createPublicCatalogClient()
+      .from("reviews")
+      .select(
+        "id, product_id, reviewer_name, rating, title, comment, fit_feedback, is_verified_purchase, is_approved, helpful_count, created_at"
+      )
+      .eq("is_approved", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (options.productId) {
+      query = query.eq("product_id", options.productId);
+    }
+
+    const { data, error } = await query;
+    return error || !data ? [] : (data as ProductReview[]);
+  } catch {
+    return [];
+  }
 }

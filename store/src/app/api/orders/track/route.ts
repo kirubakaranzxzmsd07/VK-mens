@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 import { findPreviewOrder } from "@/lib/orders/preview-store";
 import { buildOrderTimeline } from "@/lib/orders/timeline";
 import type { OrderStatus } from "@/types/database";
@@ -13,7 +14,7 @@ const trackSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(`track:${getClientIp(request)}`, 20, 60_000);
+  const rl = await checkSharedRateLimit(`track:${getClientIp(request)}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many tracking lookups. Please wait a minute." },
@@ -36,6 +37,12 @@ export async function POST(request: NextRequest) {
     const contactDigits = parsed.data.contact.replace(/\D/g, "").slice(-10);
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json(
+          { error: "Order tracking is unavailable right now." },
+          { status: 503 }
+        );
+      }
       const found = findPreviewOrder(orderNum, parsed.data.contact);
       if (found) {
         const { record, timeline } = found;
@@ -72,9 +79,9 @@ export async function POST(request: NextRequest) {
     const { data: order } = await admin
       .from("orders")
       .select(
-        "id, order_number, email, phone, order_status, payment_method, payment_status, total_amount, created_at, shipping_address_snapshot, items:order_items(id, product_name, variant_label, quantity, line_total), shipments(courier_name, awb_code, tracking_url, status)"
+        "id, order_number, email, phone, order_status, payment_method, payment_status, total_amount, created_at, shipping_address, items:order_items(id, product_name, variant_label, quantity, line_total), shipments(courier_name, awb_code, tracking_url, status)"
       )
-      .ilike("order_number", orderNum)
+      .eq("order_number", orderNum)
       .maybeSingle();
 
     if (!order) {
@@ -92,7 +99,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const snap = (order.shipping_address_snapshot || {}) as {
+    const snap = (order.shipping_address || {}) as {
       city?: string;
       state?: string;
     };

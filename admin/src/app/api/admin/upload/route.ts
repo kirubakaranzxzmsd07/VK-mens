@@ -14,7 +14,6 @@ import {
   isSupportedImageMagicBytes,
   isValidCloudinaryPublicId,
 } from "@/lib/media/cloudinary-urls";
-import { hasPixabayConfig } from "@/lib/media/pixabay";
 
 const ALLOWED_MIME = new Set([
   "image/jpeg",
@@ -48,7 +47,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       cloudinaryConfigured: hasCloudinaryConfig(),
       supabaseStorageConfigured: hasSupabaseAdminEnv(),
-      pixabayConfigured: hasPixabayConfig(),
     });
   }
 
