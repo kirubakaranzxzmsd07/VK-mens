@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { getCleanNpmEnv } from "./clean-npm-env.mjs";
 
 const scriptName = process.argv[2];
 if (!scriptName) {
@@ -20,12 +21,15 @@ for (const ws of workspaces) {
   }
 
   console.log(`\n=== [${ws}] npm run ${scriptName} ===`);
+  const env = getCleanNpmEnv();
   const result = isWin
     ? spawnSync("cmd.exe", ["/d", "/s", "/c", `npm --workspace=${ws} run ${scriptName}`], {
         stdio: "inherit",
+        env,
       })
     : spawnSync("npm", [`--workspace=${ws}`, "run", scriptName], {
         stdio: "inherit",
+        env,
       });
 
   if (result.status !== 0) {

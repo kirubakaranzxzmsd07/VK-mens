@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { getCleanNpmEnv } from "./clean-npm-env.mjs";
 
 const isWin = process.platform === "win32";
 const apps = [
@@ -41,13 +42,17 @@ function shutdown(code = 0) {
   setTimeout(() => process.exit(code), 350);
 }
 
+const devEnv = getCleanNpmEnv();
+
 for (const app of apps) {
   const child = isWin
     ? spawn("cmd.exe", ["/d", "/s", "/c", `npm --workspace=${app.name} run dev`], {
         stdio: ["ignore", "pipe", "pipe"],
+        env: devEnv,
       })
     : spawn("npm", [`--workspace=${app.name}`, "run", "dev"], {
         stdio: ["ignore", "pipe", "pipe"],
+        env: devEnv,
       });
 
   const prefix = `${app.color}${app.label}${reset}`;
