@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+:root {
+  /* =========================================
+     NØVA INSPIRED MENSWEAR PALETTE
+     ========================================= */
+  --bg-primary: #EAE1D5;        /* Primary Background - Warm Linen Parchment */
+  --bg-secondary: #E7CBB4;      /* Secondary Background - Soft Terracotta Cream */
+  --bg-card: #E2D6C8;           /* Editorial Card Well */
+  --bg-banner: #0D0A0C;         /* Obsidian Ink High-Contrast Band */
+
+  /* =========================================
+     TYPOGRAPHY
+     ========================================= */
+  --text-primary: #0D0A0C;      /* Primary Text - Deep Ink Black */
+  --text-secondary: #39303C;    /* Secondary Text - Charcoal Plum Slate */
+  --text-muted: #665B63;        /* Metadata & subtle captions */
+  --text-inverse: #EAE1D5;      /* Light text on #0D0A0C / #D44725 buttons */
+
+  /* =========================================
+     ACCENTS & HARDWARE
+     ========================================= */
+  --accent-primary: #D44725;    /* Primary Accent / CTA - Burnt Terracotta Red */
+  --accent-hover: #B83A1C;      /* Deep Vermilion Hover */
+  --accent-subtle: #F4E6DF;     /* Soft Terracotta Tint */
+  --accent-blue: #6B94B6;       /* Muted Steel Blue */
+  --accent-gold: #CE936D;       /* Warm Tan / Amber */
+
+  /* =========================================
+     BORDERS & DIVIDERS
+     ========================================= */
+  --border-subtle: #D5C1AD;     /* Subtle Warm Sand Divider */
+  --border-strong: #0D0A0C;
+  --border-accent: #D44725;
+
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --color-bg-primary: var(--bg-primary);
+  --color-bg-secondary: var(--bg-secondary);
+  --color-bg-banner: var(--bg-banner);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverse: var(--text-inverse);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-gold: var(--accent-gold);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --font-sans: var(--font-sans-body), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-display-serif), Georgia, serif;
+  --font-mono: var(--font-mono-code), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans-body), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent-gold);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.editorial-grid-lines {
+  background-image: linear-gradient(
+    to right,
+    rgba(13, 10, 12, 0.04) 1px,
+    transparent 1px
+  );
+  background-size: 25% 100%;
+}
+
+@keyframes vk-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-vk-marquee {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  line-height: 1;
+  animation: vk-marquee 34s linear infinite;
+}
+
+.animate-vk-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

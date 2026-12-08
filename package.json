@@ -1,26 +1,22 @@
 {
-  "name": "vk-tmp",
-  "version": "0.1.0",
+  "name": "vk-for-men",
+  "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "store",
+    "admin"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.5.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.0",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "dev": "node scripts/dev-both.mjs",
+    "dev:store": "npm --workspace=store run dev",
+    "dev:admin": "npm --workspace=admin run dev",
+    "build": "node scripts/run-workspaces.mjs build",
+    "build:store": "npm --workspace=store run build",
+    "build:admin": "npm --workspace=admin run build",
+    "start:store": "npm --workspace=store run start",
+    "start:admin": "npm --workspace=admin run start",
+    "lint": "node scripts/run-workspaces.mjs lint",
+    "typecheck": "node scripts/run-workspaces.mjs typecheck",
+    "test": "npm --workspace=store run test"
   }
 }

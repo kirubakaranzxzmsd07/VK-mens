@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+**/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -14,7 +14,7 @@
 /coverage
 
 # next.js
-/.next/
+**/.next/
 /out/
 
 # production
@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Workspace Next.js apps
+store/.next/
+admin/.next/
+store/out/
+admin/out/
+store/next-env.d.ts
+admin/next-env.d.ts
+**/*.tsbuildinfo
+store/.env*
+!store/.env.example
+admin/.env*
+!admin/.env.example
+.vk-preview-db.json
