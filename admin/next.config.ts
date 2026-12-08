@@ -5,6 +5,7 @@ const servicesPrefix = process.env.VERCEL_SERVICES_PREFIX;
 
 const nextConfig: NextConfig = {
   ...(servicesPrefix ? { assetPrefix: servicesPrefix } : {}),
+  allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
   images: {
