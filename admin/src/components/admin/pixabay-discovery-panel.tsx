@@ -242,7 +242,7 @@ export function PixabayDiscoveryPanel({
                 key={photo.id}
                 className="bg-white border border-[#CE936D]/60 flex flex-col justify-between overflow-hidden"
               >
-                <div className="relative aspect-[3/4] bg-[#E7CBB4]/40">
+                <div className="relative aspect-[3/4] w-full bg-[#E7CBB4]/40">
                   <Image
                     src={photo.webformatURL}
                     alt={photo.tags || "Pixabay fashion preview"}

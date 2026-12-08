@@ -381,7 +381,7 @@ export function ProductDetailClient({
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => setActiveImageIdx(i)}
-                  className={`relative aspect-[3/4] overflow-hidden border bg-[#E7CBB4]/35 transition-all cursor-pointer ${
+                  className={`relative block w-full aspect-[3/4] overflow-hidden border bg-[#E7CBB4]/35 transition-all cursor-pointer ${
                     safeImageIdx === i
                       ? "border-[#D44725]"
                       : "border-[#CE936D]/60 opacity-70 hover:opacity-100"

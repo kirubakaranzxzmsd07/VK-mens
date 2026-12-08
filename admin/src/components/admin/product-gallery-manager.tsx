@@ -788,7 +788,7 @@ export function ProductEditPreviewModal({
                       key={img.id}
                       type="button"
                       onClick={() => setActivePreviewIdx(i)}
-                      className={`relative aspect-[3/4] border overflow-hidden cursor-pointer ${
+                      className={`relative block w-full aspect-[3/4] border overflow-hidden cursor-pointer ${
                         safePreviewIdx === i
                           ? "border-[#D44725]"
                           : "border-[#CE936D]/60 opacity-70 hover:opacity-100"

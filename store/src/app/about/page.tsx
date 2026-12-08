@@ -43,7 +43,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-6 relative aspect-[4/3] border border-[#CE936D]/60 bg-[#0D0A0C] overflow-hidden">
+        <div className="lg:col-span-6 relative aspect-[4/3] w-full border border-[#CE936D]/60 bg-[#0D0A0C] overflow-hidden">
           <EditorialMediaFrame
             src="/images/catalog/banner-campaign-detail.jpg"
             alt="VK FOR MEN Atelier Craftsmanship"
