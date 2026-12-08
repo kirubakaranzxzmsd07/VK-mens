@@ -29,11 +29,16 @@ const monoCode = JetBrains_Mono({
   display: "swap",
 });
 
-const STORE_URL = process.env.NEXT_PUBLIC_STORE_URL || "http://localhost:3000";
+const STORE_URL =
+  process.env.NEXT_PUBLIC_STORE_URL ||
+  (process.env.NEXT_PUBLIC_SERVICES_UNIFIED ? "/" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"
+    process.env.NEXT_PUBLIC_ADMIN_URL ||
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3001")
   ),
   title: {
     default: "Atelier Admin — VK FOR MEN",

@@ -63,11 +63,9 @@ npm run lint         # Runs ESLint across store & admin
 npm run build        # Builds both store & admin
 ```
 
-### 6. Vercel Monorepo Deployment
-Deploy `store/` and `admin/` as **two separate Vercel projects** linked to this Git repository:
-- **Storefront Project:** Set Vercel **Root Directory** to `store` (`store/vercel.json`).
-- **Admin Project:** Set Vercel **Root Directory** to `admin` (`admin/vercel.json`).
-Leave **Build Command** and **Output Directory** as Next.js defaults (leaving Root Directory blank causes `[STATIC_BUILD_NO_OUT_DIR]`).
+### 6. Vercel Deployment
+- **Single-Project Root Deploy (Default, Vercel Services Beta):** Root [vercel.json](vercel.json) maps `/` to `store/` and `/admin` to `admin/`, so importing the repository root deploys both apps together without `[STATIC_BUILD_NO_OUT_DIR]`.
+- **Two-Project Monorepo Deploy:** Alternatively, import the repo into two Vercel projects with **Root Directory** set to `store` and `admin` respectively (Vercel auto-detects Next.js in each workspace).
 
 ---
 

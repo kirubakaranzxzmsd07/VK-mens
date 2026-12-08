@@ -692,7 +692,14 @@ export function AccountClient({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {effectiveUser.isAdmin && (
-            <a href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}>
+            <a
+              href={
+                process.env.NEXT_PUBLIC_ADMIN_URL ||
+                (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                  ? "/admin"
+                  : "http://localhost:3001")
+              }
+            >
               <Button variant="bronze" size="sm">
                 <Shield className="h-3.5 w-3.5" />
                 <span>Admin Dashboard</span>

@@ -119,7 +119,12 @@ export function AdminAuthGate({
               <li>
                 Sign up at{" "}
                 <a
-                  href={`${process.env.NEXT_PUBLIC_STORE_URL || "http://localhost:3000"}/account`}
+                  href={`${
+                    process.env.NEXT_PUBLIC_STORE_URL ||
+                    (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                      ? ""
+                      : "http://localhost:3000")
+                  }/account`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline text-[#D44725]"

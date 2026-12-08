@@ -262,7 +262,12 @@ export function Navbar() {
             </Link>
 
             <a
-              href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
+              href={
+                process.env.NEXT_PUBLIC_ADMIN_URL ||
+                (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                  ? "/admin"
+                  : "http://localhost:3001")
+              }
               className="hidden sm:inline-flex h-9 items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] leading-none whitespace-nowrap shrink-0 transition-colors text-[#EAE1D5]/85 hover:text-white"
               aria-label="Admin Console"
             >
@@ -440,7 +445,12 @@ export function Navbar() {
                     FAQ &amp; Policies
                   </Link>
                   <a
-                    href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
+                    href={
+                      process.env.NEXT_PUBLIC_ADMIN_URL ||
+                      (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                        ? "/admin"
+                        : "http://localhost:3001")
+                    }
                     onClick={() => setMobileOpen(false)}
                     className="text-sm uppercase tracking-[0.18em] text-[#39303C] hover:text-[#D44725]"
                   >

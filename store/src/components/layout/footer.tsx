@@ -225,7 +225,12 @@ export function Footer() {
                 </li>
                 <li>
                   <a
-                    href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
+                    href={
+                      process.env.NEXT_PUBLIC_ADMIN_URL ||
+                      (process.env.NEXT_PUBLIC_SERVICES_UNIFIED
+                        ? "/admin"
+                        : "http://localhost:3001")
+                    }
                     className="hover:text-[#D44725] transition-colors"
                   >
                     Atelier Admin
