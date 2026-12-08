@@ -14,7 +14,6 @@ import {
   Menu,
   PackageSearch,
   Search,
-  Shield,
   ShoppingBag,
   User,
   X,
@@ -261,15 +260,6 @@ export function Navbar() {
               <span className="hidden xl:inline">Account</span>
             </Link>
 
-            <a
-              href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
-              className="hidden sm:inline-flex h-9 items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] leading-none whitespace-nowrap shrink-0 transition-colors text-[#EAE1D5]/85 hover:text-white"
-              aria-label="Admin Console"
-            >
-              <Shield className="h-4 w-4 stroke-[1.5]" />
-              <span className="hidden 2xl:inline">Admin</span>
-            </a>
-
             <button
               type="button"
               onClick={openWishlist}
@@ -439,13 +429,6 @@ export function Navbar() {
                   >
                     FAQ &amp; Policies
                   </Link>
-                  <a
-                    href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
-                    onClick={() => setMobileOpen(false)}
-                    className="text-sm uppercase tracking-[0.18em] text-[#39303C] hover:text-[#D44725]"
-                  >
-                    Atelier Admin
-                  </a>
                 </div>
               </div>
 

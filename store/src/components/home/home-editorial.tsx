@@ -3,8 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,7 +23,7 @@ import type {
 } from "@/types/database";
 import { CURATED_COLLECTIONS } from "@/lib/catalog/nova-collections";
 import { ProductCard } from "@/components/shop/product-card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { EditorialMediaFrame } from "@/components/ui/editorial-media";
 import {
   EditorialReveal,
@@ -33,8 +31,6 @@ import {
   LUXURY_EASE,
   MarqueeTicker,
 } from "@/components/ui/motion-primitives";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface HomeEditorialProps {
   categories: Category[];
@@ -111,46 +107,65 @@ export function HomeEditorial({
   const bestSellerItems =
     bestSellers.length > 0 ? bestSellers.slice(0, 8) : featured.slice(0, 8);
 
+  // Desktop-only scroll effects. GSAP (~50 KB) is loaded only on large screens
+  // and only after the page is interactive, so phones never download it.
   useEffect(() => {
     if (prefersReducedMotion) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
 
-    const mm = gsap.matchMedia();
+    let cancelled = false;
+    let revert: (() => void) | undefined;
 
-    mm.add("(min-width: 1024px)", () => {
-      if (heroImgRef.current) {
-        gsap.to(heroImgRef.current, {
-          yPercent: 12,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroImgRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-      }
+    (async () => {
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
 
-      if (lookbookTrackRef.current && lookbookSectionRef.current) {
-        const track = lookbookTrackRef.current;
-        const scrollDistance = track.scrollWidth - window.innerWidth + 96;
-        if (scrollDistance > 0) {
-          gsap.to(track, {
-            x: -scrollDistance,
+      const mm = gsap.matchMedia();
+      revert = () => mm.revert();
+
+      mm.add("(min-width: 1024px)", () => {
+        if (heroImgRef.current) {
+          gsap.to(heroImgRef.current, {
+            yPercent: 12,
             ease: "none",
             scrollTrigger: {
-              trigger: lookbookSectionRef.current,
-              start: "top 15%",
-              end: () => `+=${scrollDistance}`,
-              scrub: 0.8,
-              pin: true,
-              anticipatePin: 1,
+              trigger: heroImgRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
             },
           });
         }
-      }
-    });
 
-    return () => mm.revert();
+        if (lookbookTrackRef.current && lookbookSectionRef.current) {
+          const track = lookbookTrackRef.current;
+          const scrollDistance = track.scrollWidth - window.innerWidth + 96;
+          if (scrollDistance > 0) {
+            gsap.to(track, {
+              x: -scrollDistance,
+              ease: "none",
+              scrollTrigger: {
+                trigger: lookbookSectionRef.current,
+                start: "top 15%",
+                end: () => `+=${scrollDistance}`,
+                scrub: 0.8,
+                pin: true,
+                anticipatePin: 1,
+              },
+            });
+          }
+        }
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      revert?.();
+    };
   }, [prefersReducedMotion]);
 
   async function submitHomeNewsletter(e: React.FormEvent) {
@@ -311,25 +326,24 @@ export function HomeEditorial({
               transition={{ duration: 0.65, delay: 0.4, ease: LUXURY_EASE }}
               className="flex flex-wrap items-center gap-4 pt-2"
             >
-              <Link href={heroBanner?.cta_href || "/shop"}>
-                <Button variant="default" size="lg">
-                  {heroBanner?.cta_label || "Shop Full Collection"}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href={heroBanner?.cta_href || "/shop"}
+                className={buttonStyles({ variant: "default", size: "lg" })}
+              >
+                {heroBanner?.cta_label || "Shop Full Collection"}
+                <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/collections/oversized-t-shirts">
-                <Button variant="ivory" size="lg">
-                  Oversized Drop
-                </Button>
+              <Link
+                href="/collections/oversized-t-shirts"
+                className={buttonStyles({ variant: "ivory", size: "lg" })}
+              >
+                Oversized Drop
               </Link>
-              <Link href="/lookbook">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="text-[#EAE1D5] border border-[#EAE1D5]/30 hover:bg-[#EAE1D5]/10"
-                >
-                  View Lookbook
-                </Button>
+              <Link
+                href="/lookbook"
+                className={buttonStyles({ variant: "ghost", size: "lg", className: "text-[#EAE1D5] border border-[#EAE1D5]/30 hover:bg-[#EAE1D5]/10" })}
+              >
+                View Lookbook
               </Link>
             </motion.div>
           </motion.div>
@@ -440,7 +454,7 @@ export function HomeEditorial({
                     alt={cat.name}
                     label={cat.name}
                     sublabel={cat.slug}
-                    sizes="(max-width: 768px) 50vw, 18vw"
+                    sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 180px"
                     imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.08]"
                   />
                   {cat.image_url && (
@@ -555,11 +569,12 @@ export function HomeEditorial({
                   New Arrivals
                 </h2>
               </div>
-              <Link href="/collections/new-arrivals">
-                <Button variant="default" size="sm">
-                  <span>Shop New Arrivals</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href="/collections/new-arrivals"
+                className={buttonStyles({ variant: "default", size: "sm" })}
+              >
+                <span>Shop New Arrivals</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </EditorialReveal>
@@ -664,16 +679,18 @@ export function HomeEditorial({
               four-way performance knits.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
-              <Link href={campaignBanner?.cta_href || "/lookbook"}>
-                <Button variant="default" size="lg">
-                  {campaignBanner?.cta_label || "View Lookbook"}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href={campaignBanner?.cta_href || "/lookbook"}
+                className={buttonStyles({ variant: "default", size: "lg" })}
+              >
+                {campaignBanner?.cta_label || "View Lookbook"}
+                <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/about">
-                <Button variant="outline" size="lg">
-                  Our Craft Story
-                </Button>
+              <Link
+                href="/about"
+                className={buttonStyles({ variant: "outline", size: "lg" })}
+              >
+                Our Craft Story
               </Link>
             </div>
           </motion.div>
@@ -762,7 +779,7 @@ export function HomeEditorial({
 
         <div
           ref={lookbookTrackRef}
-          className="flex gap-5 sm:gap-6 px-4 sm:px-8 overflow-x-auto lg:overflow-visible pb-4 snap-x snap-mandatory scroll-smooth [scrollbar-width:none]"
+          className="flex gap-5 sm:gap-6 px-4 sm:px-8 scroll-px-4 sm:scroll-px-8 overflow-x-auto lg:overflow-visible pb-4 snap-x snap-mandatory scroll-smooth [scrollbar-width:none]"
         >
           {lookbook.map((entry) => (
             <Link
@@ -781,7 +798,7 @@ export function HomeEditorial({
                   label={entry.title}
                   sublabel={entry.season}
                   dark
-                  sizes="(max-width: 768px) 82vw, 35vw"
+                  sizes="(max-width: 639px) 82vw, (max-width: 1023px) 46vw, 34vw"
                   imageClassName="transition-transform duration-700 ease-out group-hover:scale-105"
                 />
               </div>
@@ -901,12 +918,19 @@ export function HomeEditorial({
                 </div>
                 <div className="flex items-center gap-2 text-xs text-[#39303C]">
                   <ShieldCheck className="h-4 w-4 text-[#6B94B6]" />
-                  <span>4.9 / 5 Average Satisfaction Across Delivered Orders</span>
+                  <span>
+                    {(
+                      reviews.reduce((sum, r) => sum + Number(r.rating), 0) /
+                      reviews.length
+                    ).toFixed(1)}{" "}
+                    / 5 from {reviews.length} customer{" "}
+                    {reviews.length === 1 ? "review" : "reviews"}
+                  </span>
                 </div>
               </div>
             </EditorialReveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {reviews.slice(0, 3).map((rev) => (
                 <div
                   key={rev.id}
@@ -922,9 +946,11 @@ export function HomeEditorial({
                           />
                         ))}
                       </div>
-                      <span className="text-[9px] uppercase tracking-[0.18em] px-2 py-0.5 border border-[#6B94B6]/50 text-[#6B94B6]">
-                        Verified Fit
-                      </span>
+                      {rev.is_verified_purchase && (
+                        <span className="text-[9px] uppercase tracking-[0.18em] px-2 py-0.5 border border-[#6B94B6]/50 text-[#6B94B6]">
+                          Verified Purchase
+                        </span>
+                      )}
                     </div>
                     {rev.title && (
                       <h3 className="font-serif text-xl text-[#0D0A0C]">
@@ -939,9 +965,11 @@ export function HomeEditorial({
                     <span className="font-medium text-[#0D0A0C]">
                       {rev.reviewer_name}
                     </span>
-                    <span className="uppercase tracking-[0.16em] text-[#39303C]/80">
-                      True to Size
-                    </span>
+                    {rev.fit_feedback && (
+                      <span className="uppercase tracking-[0.16em] text-[#39303C]/80">
+                        {rev.fit_feedback.replaceAll("_", " ")}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -994,7 +1022,7 @@ export function HomeEditorial({
                   label={tile.alt}
                   sublabel="Instagram"
                   dark
-                  sizes="(max-width: 768px) 50vw, 16vw"
+                  sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 16vw"
                   imageClassName="transition-transform duration-700 group-hover:scale-110 group-hover:opacity-75"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-[#0D0A0C]/90 to-transparent p-2.5 text-[9px] uppercase tracking-[0.18em] text-[#EAE1D5] transition-transform duration-300 group-hover:translate-y-0">
@@ -1029,7 +1057,7 @@ export function HomeEditorial({
               onChange={(e) => setNlEmail(e.target.value)}
               placeholder="Your email address"
               aria-label="Atelier dispatch email"
-              className="h-12 flex-1 border border-[#CE936D]/70 bg-white px-4 text-sm text-[#0D0A0C] placeholder:text-[#39303C]/55 focus:border-[#D44725] focus:outline-none"
+              className="h-12 w-full sm:flex-1 border border-[#CE936D]/70 bg-white px-4 text-sm text-[#0D0A0C] placeholder:text-[#39303C]/55 focus:border-[#D44725] focus:outline-none"
             />
             <Button type="submit" size="lg" className="h-12">
               Subscribe

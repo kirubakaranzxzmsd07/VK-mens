@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyPaymentSchema } from "@/lib/validation/schemas";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   getRazorpayClient,
@@ -13,12 +14,13 @@ import {
   sendPaymentConfirmationEmail,
 } from "@/lib/email/resend";
 import { logServerError } from "@/lib/monitoring/logger";
-import { formatINR, hasSupabaseAdminEnv } from "@/lib/utils";
+import { formatINR, hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 import { updatePreviewOrderRecord } from "@/lib/orders/preview-store";
+import { friendlyConfirmError, refundUnconfirmedPayment } from "@/lib/payments/refunds";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`verify-payment:${ip}`, 20, 60_000);
+  const rl = await checkSharedRateLimit(`verify-payment:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded." },
@@ -50,6 +52,7 @@ export async function POST(request: NextRequest) {
     const supabaseReady = hasSupabaseAdminEnv();
     const isTestModeOrder =
       !supabaseReady &&
+      isPreviewAllowed() &&
       orderId.startsWith("test_") &&
       Boolean(process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_"));
 
@@ -149,7 +152,7 @@ export async function POST(request: NextRequest) {
 
     // Step 2: Cross-verify payment details directly with Razorpay server API
     const razorpay = getRazorpayClient();
-    const rzpPayment = await razorpay.payments.fetch(razorpay_payment_id);
+    let rzpPayment = await razorpay.payments.fetch(razorpay_payment_id);
 
     if (
       rzpPayment.order_id !== razorpay_order_id ||
@@ -171,6 +174,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Step 2b: If Razorpay only "authorized" the payment, capture it now.
+    // Uncaptured payments are released back to the customer after a few days.
+    if (rzpPayment.status === "authorized") {
+      try {
+        await razorpay.payments.capture(
+          razorpay_payment_id,
+          Number(rzpPayment.amount),
+          "INR"
+        );
+      } catch {
+        // The webhook may have captured it a moment earlier; we check again below
+      }
+      rzpPayment = await razorpay.payments.fetch(razorpay_payment_id);
+      if (rzpPayment.status !== "captured") {
+        return NextResponse.json(
+          { error: "Payment could not be completed. You have not been charged." },
+          { status: 400 }
+        );
+      }
+    }
+
     // Step 3: Atomically confirm order and deduct inventory
     const { data: rpcResult, error: rpcError } = await admin.rpc(
       "confirm_order_and_deduct_inventory",
@@ -184,15 +208,32 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    if (rpcError || !rpcResult?.ok) {
-      await logServerError("verify.confirm-rpc", rpcError || rpcResult?.error, {
-        orderId,
-      });
+    if (rpcError) {
+      // Database problem: the Razorpay webhook will try again
+      await logServerError("verify.confirm-rpc", rpcError, { orderId });
       return NextResponse.json(
         {
           error:
-            rpcResult?.error ||
-            "Order confirmation failed due to insufficient stock.",
+            "Your payment was received but we could not confirm the order yet. We will email you shortly.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if (!rpcResult?.ok) {
+      // Paid, but the order can't be confirmed (e.g. sold out): refund straight away
+      const reason = friendlyConfirmError(rpcResult?.error);
+      const { refunded } = await refundUnconfirmedPayment(admin, {
+        orderId,
+        razorpayPaymentId: razorpay_payment_id,
+        reason,
+      });
+      await logServerError("verify.not-confirmed", rpcResult?.error, { orderId, refunded });
+      return NextResponse.json(
+        {
+          error: refunded
+            ? `Sorry, ${reason}. Your payment has been refunded in full.`
+            : `Sorry, ${reason}. Our team will contact you about your payment.`,
         },
         { status: 409 }
       );
@@ -231,7 +272,9 @@ export async function POST(request: NextRequest) {
             })),
             subtotal: Number(order.total_amount),
             paymentMethod: "razorpay",
-            weightGrams: items.reduce((acc, i) => acc + i.quantity * 450, 0),
+            weightGrams:
+              Number(order.total_weight_grams) ||
+              items.reduce((acc, i) => acc + i.quantity * 450, 0),
           });
 
           await admin.from("shipments").upsert(

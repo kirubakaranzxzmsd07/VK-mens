@@ -1,19 +1,20 @@
 import { Suspense } from "react";
 import {
+  getApprovedReviews,
   getCategories,
   getHomepageBanners,
   getLookbookEntries,
   getProducts,
 } from "@/lib/catalog/queries";
-import { SAMPLE_REVIEWS } from "@/lib/catalog/nova-collections";
 import { HomeEditorial } from "@/components/home/home-editorial";
 
 async function HomeContent() {
-  const [categories, allProducts, banners, lookbook] = await Promise.all([
+  const [categories, allProducts, banners, lookbook, reviews] = await Promise.all([
     getCategories(),
     getProducts(),
     getHomepageBanners(),
     getLookbookEntries(),
+    getApprovedReviews({ limit: 6 }), // real reviews only; the section hides if none
   ]);
 
   const newArrivals = allProducts.filter((p) => p.is_new_arrival);
@@ -30,7 +31,7 @@ async function HomeContent() {
       bestSellers={bestSellers.length > 0 ? bestSellers : allProducts.slice(0, 8)}
       banners={banners}
       lookbook={lookbook}
-      reviews={SAMPLE_REVIEWS}
+      reviews={reviews}
     />
   );
 }

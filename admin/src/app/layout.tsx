@@ -22,11 +22,13 @@ const sansBody = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+// Only used for small things like order numbers, so it isn't preloaded on every page
 const monoCode = JetBrains_Mono({
   variable: "--font-mono-code",
   subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
+  preload: false,
 });
 
 const STORE_URL = process.env.NEXT_PUBLIC_STORE_URL || "http://localhost:3000";

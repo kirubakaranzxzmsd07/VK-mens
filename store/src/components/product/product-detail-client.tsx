@@ -22,7 +22,11 @@ import {
 } from "lucide-react";
 import type { Product, ProductReview } from "@/types/database";
 import { formatINR } from "@/lib/utils";
-import { getOptimizedImageUrl } from "@/lib/media/cloudinary-urls";
+import {
+  cloudinaryLoader,
+  getOptimizedImageUrl,
+  isCloudinaryUrl,
+} from "@/lib/media/cloudinary-urls";
 import { useStore } from "@/context/store-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,8 +153,9 @@ export function ProductDetailClient({
   const stock = activeVariant?.inventory?.quantity ?? 0;
   const inStock = Boolean(activeVariant?.is_available && stock > 0);
 
+  // Average of real reviews only (0 when there are none yet)
   const avgRating = useMemo(() => {
-    if (reviews.length === 0) return 4.9;
+    if (reviews.length === 0) return 0;
     const total = reviews.reduce((sum, r) => sum + Number(r.rating), 0);
     return Number((total / reviews.length).toFixed(1));
   }, [reviews]);
@@ -215,7 +220,7 @@ export function ProductDetailClient({
           productId: product.id,
           reviewerName: reviewName,
           rating: reviewRating,
-          title: reviewTitle || "Verified Client Review",
+          title: reviewTitle || "Client Review",
           comment: reviewComment,
           fitFeedback: reviewFit,
         }),
@@ -395,6 +400,7 @@ export function ProductDetailClient({
                       unoptimized={
                         img.url.startsWith("blob:") || img.url.startsWith("data:")
                       }
+                      loader={isCloudinaryUrl(img.url) ? cloudinaryLoader : undefined}
                       sizes="120px"
                       className="object-cover object-[50%_20%]"
                     />
@@ -461,7 +467,9 @@ export function ProductDetailClient({
                 href="#reviews-section"
                 className="text-xs text-[#39303C] hover:text-[#D44725] underline underline-offset-4"
               >
-                {avgRating} ({reviews.length || 12} client reviews)
+                {reviews.length > 0
+                  ? `${avgRating} (${reviews.length} client ${reviews.length === 1 ? "review" : "reviews"})`
+                  : "No reviews yet"}
               </a>
             </div>
 
@@ -650,11 +658,12 @@ export function ProductDetailClient({
 
           {/* Interactive Detail Tabs: Fabric, Fit, Returns */}
           <div className="border-t border-[#CE936D]/50 pt-6 space-y-4">
-            <div className="flex overflow-x-auto whitespace-nowrap [scrollbar-width:none] border-b border-[#CE936D]/50 gap-5 sm:gap-6 text-[11px] uppercase tracking-[0.18em]">
+            <div className="flex overflow-x-auto whitespace-nowrap [scrollbar-width:none] border-b border-[#CE936D]/50 gap-5 sm:gap-6 text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em]">
+              {/* Short labels on phones so all three tabs fit on one line */}
               {[
-                { key: "fabric", label: "Fabric & Care" },
-                { key: "fit", label: "Fit Architecture" },
-                { key: "returns", label: "Shipping & Returns" },
+                { key: "fabric", label: "Fabric & Care", short: "Fabric & Care" },
+                { key: "fit", label: "Fit Architecture", short: "Fit" },
+                { key: "returns", label: "Shipping & Returns", short: "Shipping" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -666,7 +675,8 @@ export function ProductDetailClient({
                       : "border-transparent text-[#39303C] hover:text-[#0D0A0C]"
                   }`}
                 >
-                  {t.label}
+                  <span className="sm:hidden">{t.short}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
                 </button>
               ))}
             </div>
@@ -720,19 +730,30 @@ export function ProductDetailClient({
             <h2 className="font-serif text-3xl font-normal">
               Reviews &amp; Fit Consensus
             </h2>
-            <div className="flex items-center gap-3 pt-1">
-              <span className="font-serif text-4xl text-[#0D0A0C]">
-                {avgRating}
-              </span>
-              <div className="space-y-0.5 text-xs text-[#39303C]">
-                <div className="flex items-center gap-0.5 text-[#D44725]">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="h-3.5 w-3.5 fill-[#D44725]" />
-                  ))}
+            {reviews.length > 0 ? (
+              <div className="flex items-center gap-3 pt-1">
+                <span className="font-serif text-4xl text-[#0D0A0C]">
+                  {avgRating}
+                </span>
+                <div className="space-y-0.5 text-xs text-[#39303C]">
+                  <div className="flex items-center gap-0.5 text-[#D44725]">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`h-3.5 w-3.5 ${
+                          i < Math.round(avgRating) ? "fill-[#D44725]" : "text-[#CE936D]"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p>
+                    Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+                  </p>
                 </div>
-                <p>Based on {reviews.length || 1} verified impressions</p>
               </div>
-            </div>
+            ) : (
+              <p className="pt-1 text-xs text-[#39303C]">No reviews yet.</p>
+            )}
           </div>
 
           <form
@@ -740,6 +761,9 @@ export function ProductDetailClient({
             className="border border-[#CE936D]/60 bg-[#E7CBB4]/30 p-6 space-y-4"
           >
             <h3 className="font-serif text-xl">Write a Client Review</h3>
+            <p className="text-xs text-[#39303C]">
+              Sign in to review. Only customers who received this item can review it.
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 required

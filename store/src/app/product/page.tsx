@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getCategories, getProducts } from "@/lib/catalog/queries";
-import { Button } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button";
 import { ProductCard } from "@/components/shop/product-card";
 
 export const metadata: Metadata = {
@@ -33,11 +33,9 @@ async function ProductDirectoryContent() {
             Every garment across our 7 core categories is priced under ₹999.
           </p>
         </div>
-        <Link href="/shop">
-          <Button size="lg">
-            <span>Open Full Shop Filters</span>
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+        <Link href="/shop" className={buttonStyles({ size: "lg" })}>
+          <span>Open Full Shop Filters</span>
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 

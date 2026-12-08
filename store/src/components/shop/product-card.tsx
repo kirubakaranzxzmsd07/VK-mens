@@ -52,28 +52,30 @@ export function ProductCard({ product }: { product: Product }) {
             alt={primary?.alt_text || product.name}
             label={product.name}
             sublabel={product.category?.name || "VK FOR MEN"}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            // Product grids are 2 columns below 1024px and 4 columns above
+            // (the "- 24px" leaves out the page padding and the gap)
+            sizes="(max-width: 1023px) calc(50vw - 24px), (max-width: 1280px) 25vw, 320px"
             imageClassName="transition-transform duration-700 ease-out group-hover:scale-105"
           />
         </Link>
 
-        {/* Badges (clean non-crowded hierarchy) */}
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
+        {/* Badges. right-10 keeps them clear of the wishlist button on small cards */}
+        <div className="pointer-events-none absolute left-2 right-10 top-2 sm:left-3 sm:right-14 sm:top-3 flex flex-col items-start gap-1.5">
           {!inStock ? (
-            <span className="bg-[#EAE1D5]/95 px-2.5 py-1 text-[9px] uppercase tracking-[0.2em] text-[#0D0A0C] border border-[#CE936D]">
+            <span className="bg-[#EAE1D5]/95 px-1.5 sm:px-2.5 py-1 text-[9px] leading-tight uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#0D0A0C] border border-[#CE936D]">
               Sold Out
             </span>
           ) : product.is_best_seller ? (
-            <span className="bg-[#0D0A0C] px-2.5 py-1 text-[9px] uppercase tracking-[0.2em] text-[#EAE1D5]">
+            <span className="bg-[#0D0A0C] px-1.5 sm:px-2.5 py-1 text-[9px] leading-tight uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#EAE1D5]">
               Best Seller
             </span>
           ) : product.is_new_arrival ? (
-            <span className="bg-[#D44725] px-2.5 py-1 text-[9px] uppercase tracking-[0.2em] text-[#EAE1D5]">
+            <span className="bg-[#D44725] px-1.5 sm:px-2.5 py-1 text-[9px] leading-tight uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#EAE1D5]">
               New
             </span>
           ) : null}
           {inStock && discountPct > 0 && (
-            <span className="bg-[#EAE1D5]/95 px-2.5 py-1 text-[9px] uppercase tracking-[0.2em] text-[#D44725] font-medium border border-[#CE936D]">
+            <span className="bg-[#EAE1D5]/95 px-1.5 sm:px-2.5 py-1 text-[9px] leading-tight uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#D44725] font-medium border border-[#CE936D]">
               {discountPct}% Off
             </span>
           )}
@@ -86,7 +88,7 @@ export function ProductCard({ product }: { product: Product }) {
           whileHover={{ scale: 1.08 }}
           onClick={() => toggleWishlist(product.id)}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center bg-[#EAE1D5]/95 text-[#0D0A0C] backdrop-blur-xs transition-colors hover:bg-[#D44725] hover:text-[#EAE1D5] cursor-pointer"
+          className="absolute right-2 top-2 sm:right-3 sm:top-3 flex h-8 w-8 items-center justify-center bg-[#EAE1D5]/95 text-[#0D0A0C] backdrop-blur-xs transition-colors hover:bg-[#D44725] hover:text-[#EAE1D5] cursor-pointer"
         >
           <Heart
             className={`h-3.5 w-3.5 transition-transform duration-200 ${

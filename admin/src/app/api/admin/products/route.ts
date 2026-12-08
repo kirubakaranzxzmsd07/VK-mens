@@ -102,9 +102,16 @@ export async function POST(request: NextRequest) {
             ]
           : [];
 
+    // If any part fails, remove the half-made product so nothing broken is left
+    // behind (images, sizes and stock are deleted with it).
+    const undoProduct = async (message: string) => {
+      await admin.from("products").delete().eq("id", product.id);
+      return NextResponse.json({ error: message }, { status: 400 });
+    };
+
     if (normalizedImages.length > 0) {
       const hasPrimary = normalizedImages.some((i) => i.is_primary);
-      await admin.from("product_images").insert(
+      const { error: imagesError } = await admin.from("product_images").insert(
         normalizedImages.map((img, idx) => ({
           product_id: product.id,
           url: img.url,
@@ -118,11 +125,14 @@ export async function POST(request: NextRequest) {
           is_primary: hasPrimary ? img.is_primary : idx === 0,
         }))
       );
+      if (imagesError) {
+        return undoProduct(`Images could not be saved: ${imagesError.message}`);
+      }
     }
 
     if (variants && variants.length > 0) {
       for (const v of variants) {
-        const { data: createdVar } = await admin
+        const { data: createdVar, error: variantError } = await admin
           .from("product_variants")
           .insert({
             product_id: product.id,
@@ -139,13 +149,28 @@ export async function POST(request: NextRequest) {
           .select("id")
           .single();
 
-        if (createdVar) {
-          await admin.from("inventory").insert({
-            variant_id: createdVar.id,
-            quantity: v.quantity,
-            low_stock_threshold: 4,
-          });
+        if (variantError || !createdVar) {
+          return undoProduct(
+            `Size ${v.size} / ${v.colour} (SKU ${v.sku}) could not be saved: ${
+              variantError?.message ?? "unknown error"
+            }`
+          );
         }
+
+        const { error: stockError } = await admin.from("inventory").insert({
+          variant_id: createdVar.id,
+          quantity: v.quantity,
+          low_stock_threshold: 4,
+        });
+        if (stockError) {
+          return undoProduct(`Stock for SKU ${v.sku} could not be saved: ${stockError.message}`);
+        }
+      }
+
+      // The price on product cards is the lowest size price (what checkout charges)
+      const lowestPrice = Math.min(...variants.map((v) => v.price));
+      if (lowestPrice !== product.base_price) {
+        await admin.from("products").update({ base_price: lowestPrice }).eq("id", product.id);
       }
     }
 
@@ -188,6 +213,18 @@ export async function PATCH(request: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    // Checkout charges the size (variant) price, so keep it in step with the product price
+    const variantUpdate: { price?: number; compare_at_price?: number | null } = {};
+    if (typeof updates.base_price === "number") {
+      variantUpdate.price = updates.base_price;
+    }
+    if (updates.compare_at_price !== undefined) {
+      variantUpdate.compare_at_price = updates.compare_at_price;
+    }
+    if (Object.keys(variantUpdate).length > 0) {
+      await admin.from("product_variants").update(variantUpdate).eq("product_id", id);
     }
 
     return NextResponse.json({ ok: true, product: data });

@@ -11,7 +11,7 @@ Production-ready Next.js App Router e-commerce platform built for **VK FOR MEN**
 - **Framework:** Next.js 16.5 (App Router, React 19, TypeScript)
 - **Styling & UI:** Tailwind CSS v4, shadcn-style primitives, Lucide icons
 - **Animations:** Framer Motion + GSAP (`ScrollTrigger` horizontal lookbook & hero parallax) with `prefers-reduced-motion` support
-- **Database, Auth & Media Storage:** Supabase PostgreSQL, Supabase Auth, Supabase Storage (`product-media` fallback bucket), Cloudinary CDN (`mens-brand/products|banners|categories|lookbooks`, WebP/AVIF auto-optimization), Pixabay API (24-hour cached admin fashion discovery), Row Level Security
+- **Database, Auth & Media Storage:** Supabase PostgreSQL, Supabase Auth, Supabase Storage (`product-media` fallback bucket), Cloudinary CDN (`mens-brand/products|banners|categories|lookbooks`, WebP/AVIF auto-optimization), Row Level Security
 - **Payments:** Razorpay Standard Checkout, Orders API, HMAC-SHA256 verification, idempotent webhook processing (`webhook_events` deduplication)
 - **Shipping & Logistics:** Shiprocket serviceability, courier quote, ad-hoc shipment creation, AWB assignment, tracking & return pickup
 - **Email Notifications:** Resend with branded luxury HTML templates
@@ -35,12 +35,15 @@ Copy `.env.example` into `store/.env.local` and `admin/.env.local` and populate 
 - `supabase/` — Shared SQL schema, RLS policies, functions, and seed migrations
 
 ### 3. Run Supabase Migrations
-Apply all five SQL files in `supabase/migrations/` in order using the Supabase SQL Editor or Supabase CLI:
+Apply all six SQL files in `supabase/migrations/` in order using the Supabase SQL Editor or Supabase CLI:
 1. `supabase/migrations/001_initial_schema.sql` — All 20+ normalized tables, foreign keys, constraints, and indexes.
 2. `supabase/migrations/002_rls_and_functions.sql` — Row Level Security policies, auth signup trigger, `product-media` storage bucket, and concurrency-safe RPCs (`confirm_order_and_deduct_inventory`, `restore_order_inventory`).
 3. `supabase/migrations/003_seed_editorial_catalog.sql` — Sample test catalog (36 Under-INR-999 products across the 7 categories), coupons, homepage banners, and lookbook plates.
 4. `supabase/migrations/004_cloudinary_gallery_schema.sql` — Cloudinary `public_id` tracking, 4–6 image gallery `image_type`/`is_approved` enforcement, `set_primary_product_image` RPC, `image_discovery_cache`, and strict active+approved-image RLS.
 5. `supabase/migrations/005_nova_ecosystem_extensions.sql` — Extended schema additions and policies for the unified catalog and fulfillment flow.
+6. `supabase/migrations/006_security_and_data_fixes.sql` — **Required, run it before deploying the code.** Locks the order/stock functions to the server, safer order confirmation, shared rate limits, and data fixes.
+
+After the migrations, fill the new values in `.env.example` (`SHIPROCKET_WEBHOOK_TOKEN`, parcel size, return address, business details). Leave `ALLOW_PREVIEW_MODE` empty on the live site.
 
 ### 4. Grant Admin Privileges
 Sign up an account on `/account`, then promote that user to `admin` in the Supabase SQL Editor:

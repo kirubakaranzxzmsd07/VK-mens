@@ -3,7 +3,7 @@ import { z } from "zod";
 import { assertAdminApi } from "@/lib/auth/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { updatePreviewMessageStatus } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 
 const messagePatchSchema = z.object({
   messageId: z.string().min(1),
@@ -19,6 +19,9 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
+      }
       const updated = updatePreviewMessageStatus(
         parsed.data.messageId,
         parsed.data.status

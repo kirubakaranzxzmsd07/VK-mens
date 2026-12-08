@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, ExternalLink, Package, Search, Truck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/utils";
 
@@ -273,15 +273,17 @@ export default function TrackOrderPage() {
           </div>
 
           <div className="pt-2 flex flex-wrap gap-3">
-            <Link href="/account">
-              <Button variant="outline" size="sm">
-                Manage in Account
-              </Button>
+            <Link
+              href="/account"
+              className={buttonStyles({ variant: "outline", size: "sm" })}
+            >
+              Manage in Account
             </Link>
-            <Link href="/contact">
-              <Button variant="ghost" size="sm">
-                Need Concierge Help?
-              </Button>
+            <Link
+              href="/contact"
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
+              Need Concierge Help?
             </Link>
           </div>
         </div>

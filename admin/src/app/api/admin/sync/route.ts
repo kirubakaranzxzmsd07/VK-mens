@@ -9,11 +9,15 @@ import {
   updatePreviewOrderRecord,
   updatePreviewReturnStatus,
 } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 import type { OrderStatus } from "@/types/database";
 
 export async function GET() {
   if (!hasSupabaseAdminEnv()) {
+    // Demo data only in local preview, never on a live site
+    if (!isPreviewAllowed()) {
+      return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
+    }
     const preview = buildPreviewAdminData();
     return NextResponse.json({
       mode: "preview",
@@ -46,20 +50,27 @@ export async function GET() {
       admin
         .from("returns")
         .select("*, order:orders(order_number)")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
       admin
         .from("newsletter_subscribers")
         .select("*")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(500),
       admin
         .from("contact_messages")
         .select("*")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
     ]);
 
   return NextResponse.json({
     mode: "supabase",
-    orders: ordersRes.data ?? [],
+    // The dashboard reads the address as `shipping_address_snapshot`
+    orders: (ordersRes.data ?? []).map((o) => ({
+      ...o,
+      shipping_address_snapshot: o.shipping_address,
+    })),
     customers: customersRes.data ?? [],
     returns: returnsRes.data ?? [],
     subscribers: subsRes.data ?? [],
@@ -110,7 +121,7 @@ const previewMutationSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: NextRequest) {
-  if (hasSupabaseAdminEnv()) {
+  if (hasSupabaseAdminEnv() || !isPreviewAllowed()) {
     return NextResponse.json(
       { error: "Preview sync mutations are disabled when Supabase is active." },
       { status: 403 }

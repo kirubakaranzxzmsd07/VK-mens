@@ -30,6 +30,33 @@ export function generateOrderNumber(): string {
   return `VK${yy}${mm}${dd}-${rand}`;
 }
 
+/** Keep only the last 10 digits of an Indian mobile number. */
+export function normalizePhone(phone: string): string {
+  return phone.replace(/\D/g, "").slice(-10);
+}
+
+/** Make user text safe to put inside HTML (emails, invoices). */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Preview mode (sample catalog, local JSON order store, demo admin) is for
+ * local development. In production it only runs when ALLOW_PREVIEW_MODE=true
+ * is set on purpose, so a missing env variable can never open a fake store.
+ */
+export function isPreviewAllowed(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.ALLOW_PREVIEW_MODE === "true"
+  );
+}
+
 export function hasSupabaseEnv(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&

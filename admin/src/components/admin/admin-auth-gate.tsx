@@ -71,36 +71,36 @@ export function AdminAuthGate({
         </p>
       </div>
 
-      {/* Environment Status */}
-      <div className="bg-[#E7CBB4]/45 border border-[#CE936D]/60 p-6 space-y-4">
-        <h2 className="font-serif text-xl">Environment Readiness</h2>
-        <div className="space-y-2 text-xs">
-          <div className="flex items-center gap-2">
-            {supabaseReady ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-            ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-700" />
-            )}
-            <span>
-              <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp;{" "}
-              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>:{" "}
-              <strong>{supabaseReady ? "Configured" : "Missing in .env.local"}</strong>
-            </span>
+      {/* Setup help. Only shown while keys are missing, so never on the live site */}
+      {(!supabaseReady || !serviceKeyReady) && (
+        <div className="bg-[#E7CBB4]/45 border border-[#CE936D]/60 p-6 space-y-4">
+          <h2 className="font-serif text-xl">Environment Readiness</h2>
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center gap-2">
+              {supabaseReady ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 text-amber-700" />
+              )}
+              <span>
+                <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp;{" "}
+                <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>:{" "}
+                <strong>{supabaseReady ? "Configured" : "Missing in .env.local"}</strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {serviceKeyReady ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 text-amber-700" />
+              )}
+              <span>
+                <code>SUPABASE_SERVICE_ROLE_KEY</code>:{" "}
+                <strong>{serviceKeyReady ? "Configured" : "Missing in .env.local"}</strong>
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {serviceKeyReady ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-            ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-700" />
-            )}
-            <span>
-              <code>SUPABASE_SERVICE_ROLE_KEY</code>:{" "}
-              <strong>{serviceKeyReady ? "Configured" : "Missing in .env.local"}</strong>
-            </span>
-          </div>
-        </div>
 
-        {(!supabaseReady || !serviceKeyReady) && (
           <div className="bg-[#EAE1D5] border border-[#CE936D]/60 p-4 text-xs text-[#39303C] space-y-2">
             <p className="font-medium text-[#0D0A0C]">
               Steps to unlock the live Admin Dashboard:
@@ -113,8 +113,10 @@ export function AdminAuthGate({
               <li>
                 Run <code>supabase/migrations/001_initial_schema.sql</code>,{" "}
                 <code>002_rls_and_functions.sql</code>,{" "}
-                <code>003_seed_editorial_catalog.sql</code>, and{" "}
-                <code>005_nova_ecosystem_extensions.sql</code> in Supabase SQL Editor.
+                <code>003_seed_editorial_catalog.sql</code>,{" "}
+                <code>004_cloudinary_gallery_schema.sql</code>,{" "}
+                <code>005_nova_ecosystem_extensions.sql</code> and{" "}
+                <code>006_security_and_data_fixes.sql</code> in Supabase SQL Editor.
               </li>
               <li>
                 Sign up at{" "}
@@ -132,8 +134,8 @@ export function AdminAuthGate({
               </li>
             </ol>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Sign-in / Role Guard */}
       {supabaseReady && serviceKeyReady && !signedInEmail && (

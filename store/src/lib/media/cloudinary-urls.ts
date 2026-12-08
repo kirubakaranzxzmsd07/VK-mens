@@ -1,3 +1,5 @@
+import type { ImageLoaderProps } from "next/image";
+
 export type CloudinaryPreset = "card" | "detail" | "thumb" | "hero" | "blur";
 
 const PRESET_TRANSFORMS: Record<CloudinaryPreset, string> = {
@@ -46,6 +48,35 @@ export function getOptimizedImageUrl(
   });
 
   return `${prefix}${marker}${transform}/${cleanRest}`;
+}
+
+export function isCloudinaryUrl(url: string): boolean {
+  return url.includes("res.cloudinary.com/") && url.includes("/image/upload/");
+}
+
+/**
+ * next/image loader for Cloudinary URLs. It keeps our preset (crop, quality)
+ * and only swaps in the width next/image asks for. Cloudinary's CDN then makes
+ * each size, so our own server never resizes the image a second time.
+ */
+export function cloudinaryLoader({ src, width }: ImageLoaderProps): string {
+  const marker = "/image/upload/";
+  const [prefix, rest] = src.split(marker);
+  if (!rest) return src;
+
+  const [transform, ...path] = rest.split("/");
+  if (!/(^|,)w_\d+/.test(transform)) {
+    // No size in the URL yet, so add a plain resize in front
+    return `${prefix}${marker}f_auto,q_auto,c_limit,w_${width}/${rest}`;
+  }
+
+  // dpr_auto is dropped because next/image already picks the size per screen
+  const sized = transform
+    .split(",")
+    .filter((part) => part !== "dpr_auto")
+    .map((part) => (part.startsWith("w_") ? `w_${width}` : part))
+    .join(",");
+  return `${prefix}${marker}${[sized, ...path].join("/")}`;
 }
 
 export function isSupportedImageMagicBytes(bytes: Uint8Array, mimeType: string): boolean {

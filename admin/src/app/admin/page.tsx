@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getAuthContext } from "@/lib/auth/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCategories, getProducts } from "@/lib/catalog/queries";
-import { hasSupabaseAdminEnv, hasSupabaseEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, hasSupabaseEnv, isPreviewAllowed } from "@/lib/utils";
 import { AdminDashboardClient } from "@/components/admin/admin-dashboard-client";
 import { AdminAuthGate } from "@/components/admin/admin-auth-gate";
 import { buildPreviewAdminData } from "@/lib/catalog/preview-dashboard-data";
@@ -19,7 +19,19 @@ async function AdminLoader() {
   const supabaseReady = hasSupabaseEnv();
   const serviceKeyReady = hasSupabaseAdminEnv();
 
-  // When Supabase keys are not yet configured in .env.local, open full Admin Preview Workspace cleanly
+  // Without Supabase keys: demo dashboard locally, but never on a live site
+  // (a missing env variable on Vercel must not open the admin to everyone)
+  if ((!supabaseReady || !serviceKeyReady) && !isPreviewAllowed()) {
+    return (
+      <AdminAuthGate
+        supabaseReady={supabaseReady}
+        serviceKeyReady={serviceKeyReady}
+        signedInEmail={null}
+        isAdmin={false}
+      />
+    );
+  }
+
   if (!supabaseReady || !serviceKeyReady) {
     const [products, categories] = await Promise.all([
       getProducts({
@@ -95,25 +107,35 @@ async function AdminLoader() {
     admin
       .from("returns")
       .select("*, order:orders(order_number)")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(200),
     admin.from("homepage_banners").select("*").order("sort_order"),
     admin.from("lookbook_entries").select("*").order("sort_order"),
     admin
       .from("newsletter_subscribers")
       .select("*")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(500),
     admin
       .from("contact_messages")
       .select("*")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(200),
   ]);
+
+  // The dashboard reads the address as `shipping_address_snapshot`;
+  // the database column is `shipping_address`.
+  const orders = (ordersRes.data ?? []).map((o) => ({
+    ...o,
+    shipping_address_snapshot: o.shipping_address,
+  }));
 
   return (
     <AdminDashboardClient
       adminEmail={auth.email}
       products={products}
       categories={categories}
-      orders={(ordersRes.data ?? []) as never}
+      orders={orders as never}
       customers={(customersRes.data ?? []) as never}
       coupons={(couponsRes.data ?? []) as never}
       returns={(returnsRes.data ?? []) as never}

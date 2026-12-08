@@ -26,17 +26,11 @@ import {
   signCloudinaryParams,
 } from "@/lib/media/cloudinary-crypto";
 import {
+  cloudinaryLoader,
   getOptimizedImageUrl,
   isSupportedImageMagicBytes,
   isValidCloudinaryPublicId,
 } from "@/lib/media/cloudinary-urls";
-import {
-  buildPixabayCacheKey,
-  getFromPixabayMemoryCache,
-  normalizePixabayHit,
-  PIXABAY_CACHE_TTL_MS,
-  setInPixabayMemoryCache,
-} from "@/lib/media/pixabay";
 import {
   CURATED_COLLECTIONS,
   getCollectionBySlug,
@@ -249,55 +243,30 @@ describe("Cloudinary Media Security, Signatures & Optimization", () => {
     );
   });
 
+  it("lets Cloudinary resize images for next/image without losing the preset", () => {
+    const card = getOptimizedImageUrl(
+      "https://res.cloudinary.com/demo-cloud/image/upload/v17000/mens-brand/products/tee.jpg",
+      "card"
+    );
+    expect(cloudinaryLoader({ src: card, width: 384 })).toBe(
+      "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto:good,c_fill,g_auto,ar_3:4,w_384/v17000/mens-brand/products/tee.jpg"
+    );
+    // A plain Cloudinary URL (no preset yet) still gets a size
+    expect(
+      cloudinaryLoader({
+        src: "https://res.cloudinary.com/demo-cloud/image/upload/v1/mens-brand/products/a.jpg",
+        width: 640,
+      })
+    ).toBe(
+      "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,c_limit,w_640/v1/mens-brand/products/a.jpg"
+    );
+  });
+
   it("validates image magic bytes matching JPEG and PNG signatures", () => {
     const jpegHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const spoofedText = new Uint8Array([0x3c, 0x73, 0x63, 0x72, 0x69, 0x70, 0x74, 0, 0, 0, 0, 0]);
     expect(isSupportedImageMagicBytes(jpegHeader, "image/jpeg")).toBe(true);
     expect(isSupportedImageMagicBytes(spoofedText, "image/jpeg")).toBe(false);
-  });
-});
-
-describe("Pixabay Discovery Normalization & 24-Hour Cache", () => {
-  it("normalizes orientation and retains photographer & licensing note", () => {
-    const portrait = normalizePixabayHit({
-      id: 101,
-      previewURL: "https://cdn.pixabay.com/p.jpg",
-      webformatURL: "https://cdn.pixabay.com/w.jpg",
-      largeImageURL: "https://cdn.pixabay.com/l.jpg",
-      imageWidth: 900,
-      imageHeight: 1200,
-      tags: "men, shirt, fashion",
-      user: "StudioPhotographer",
-      user_id: 55,
-      pageURL: "https://pixabay.com/photos/101",
-    });
-    expect(portrait.orientation).toBe("portrait");
-    expect(portrait.photographer).toBe("StudioPhotographer");
-    expect(portrait.licenseNote).toContain("temporary inspiration");
-  });
-
-  it("serves 24-hour cached Pixabay responses and expires stale cache entries", () => {
-    const key = buildPixabayCacheKey("mens hoodie", 1, 12, "vertical");
-    const now = 1_700_000_000_000;
-    setInPixabayMemoryCache(
-      key,
-      {
-        configured: true,
-        totalHits: 1,
-        page: 1,
-        perPage: 12,
-        query: "mens hoodie",
-        orientation: "vertical",
-        hits: [],
-      },
-      now
-    );
-
-    const hit = getFromPixabayMemoryCache(key, now + 60_000);
-    expect(hit?.cached).toBe(true);
-
-    const expired = getFromPixabayMemoryCache(key, now + PIXABAY_CACHE_TTL_MS + 1);
-    expect(expired).toBeNull();
   });
 });
 

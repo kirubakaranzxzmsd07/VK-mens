@@ -9,7 +9,7 @@ import { useStore } from "@/context/store-context";
 import { saveClientPreviewOrder } from "@/lib/orders/preview-client";
 import { formatINR } from "@/lib/utils";
 import type { Address } from "@/types/database";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditorialMediaFrame } from "@/components/ui/editorial-media";
 
@@ -366,8 +366,8 @@ export function CheckoutClient({
         <p className="text-sm text-[#39303C]">
           Select garments from the collection before proceeding to checkout.
         </p>
-        <Link href="/shop">
-          <Button size="lg">Return to Shop</Button>
+        <Link href="/shop" className={buttonStyles({ size: "lg" })}>
+          Return to Shop
         </Link>
       </div>
     );
@@ -391,7 +391,8 @@ export function CheckoutClient({
           </h1>
         </div>
 
-        {!razorpayConfigured && (
+        {/* Setup hint for developers only; customers never see env variable names */}
+        {!razorpayConfigured && process.env.NODE_ENV !== "production" && (
           <div className="border border-[#CE936D]/70 bg-[#E7CBB4]/35 p-4 text-xs text-[#0D0A0C] flex items-start gap-3">
             <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#D44725]" />
             <div className="space-y-1">

@@ -8,7 +8,11 @@ import {
   savePreviewContactMessage,
   updatePreviewOrderRecord,
 } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv, hasSupabaseEnv } from "@/lib/utils";
+import { formatINR, hasSupabaseAdminEnv, hasSupabaseEnv, isPreviewAllowed } from "@/lib/utils";
+import { cancelShiprocketOrder } from "@/lib/shiprocket";
+import { refundRazorpayPayment } from "@/lib/payments/refunds";
+import { logServerError } from "@/lib/monitoring/logger";
+import { NOT_YET_SHIPPED_STATUSES } from "@/lib/orders/order-rules";
 
 const cancelSchema = z.object({
   orderId: z.string().trim().min(2).max(120),
@@ -28,6 +32,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (!hasSupabaseEnv() || !hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Cancellation is unavailable right now." }, { status: 503 });
+      }
       const targetKey = parsed.data.orderNumber || parsed.data.orderId;
       const existing = getAllPreviewOrders().find(
         (o) =>
@@ -66,7 +73,9 @@ export async function POST(request: NextRequest) {
     const admin = createSupabaseAdminClient();
     const { data: order } = await admin
       .from("orders")
-      .select("id, order_number, user_id, email, order_status, payment_status")
+      .select(
+        "id, order_number, user_id, email, order_status, payment_status, total_amount, shipments(shiprocket_order_id), payments(id, razorpay_payment_id)"
+      )
       .eq("id", parsed.data.orderId)
       .maybeSingle();
 
@@ -74,7 +83,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
-    if (!["pending_payment", "confirmed", "processing"].includes(order.order_status)) {
+    if (!NOT_YET_SHIPPED_STATUSES.includes(order.order_status)) {
       return NextResponse.json(
         {
           error:
@@ -84,6 +93,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 1. Stop the courier first. If Shiprocket refuses (parcel already picked up),
+    //    keep the order as it is and ask for a return after delivery instead.
+    const shipment = Array.isArray(order.shipments) ? order.shipments[0] : order.shipments;
+    if (shipment?.shiprocket_order_id) {
+      try {
+        await cancelShiprocketOrder(shipment.shiprocket_order_id);
+      } catch {
+        return NextResponse.json(
+          {
+            error:
+              "Your order is already with the courier, so it can't be cancelled now. You can request a return after delivery.",
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    // 2. Cancel the order and put the stock back
     await admin.rpc("restore_order_inventory", {
       p_order_id: order.id,
       p_order_status: "cancelled",
@@ -98,16 +125,50 @@ export async function POST(request: NextRequest) {
       })
       .eq("id", order.id);
 
+    // 3. Paid orders get their money back automatically
+    let refunded = false;
+    let note = `Your order has been cancelled as requested (${parsed.data.reason}).`;
+    const payment = Array.isArray(order.payments) ? order.payments[0] : order.payments;
+
+    if (order.payment_status === "Captured" && payment?.razorpay_payment_id) {
+      const amount = Number(order.total_amount);
+      try {
+        const refundId = await refundRazorpayPayment({
+          razorpayPaymentId: payment.razorpay_payment_id,
+          amountRupees: amount,
+          orderNumber: order.order_number,
+          reason: "Cancelled by customer",
+        });
+
+        await admin.from("refunds").insert({
+          order_id: order.id,
+          payment_id: payment.id,
+          razorpay_refund_id: refundId,
+          amount,
+          reason: `Customer cancelled: ${parsed.data.reason}`,
+          status: "processed",
+        });
+        await admin.from("payments").update({ status: "Refunded" }).eq("id", payment.id);
+        await admin.from("orders").update({ payment_status: "Refunded" }).eq("id", order.id);
+
+        refunded = true;
+        note += ` Your payment of ${formatINR(amount)} has been refunded and should reach your account in 5–7 business days.`;
+      } catch (err) {
+        await logServerError("account.cancel.refund", err, { orderId: order.id });
+        note += " Our team will process your refund shortly.";
+      }
+    }
+
     if (order.email) {
       await sendCancellationOrRefundEmail({
         to: order.email,
         orderNumber: order.order_number,
-        type: "cancelled",
-        note: `Your order has been cancelled as requested (${parsed.data.reason}). Any prepaid amount will be reviewed for refund automatically.`,
+        type: refunded ? "refunded" : "cancelled",
+        note,
       });
     }
 
-    return NextResponse.json({ cancelled: true, orderId: order.id });
+    return NextResponse.json({ cancelled: true, refunded, orderId: order.id });
   } catch {
     return NextResponse.json(
       { error: "Unable to cancel order." },

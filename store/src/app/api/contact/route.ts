@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { contactMessageSchema } from "@/lib/validation/schemas";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { checkSharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { savePreviewContactMessage } from "@/lib/orders/preview-store";
-import { hasSupabaseAdminEnv } from "@/lib/utils";
+import { hasSupabaseAdminEnv, isPreviewAllowed } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(`contact:${getClientIp(request)}`, 10, 60_000);
+  const rl = await checkSharedRateLimit(`contact:${getClientIp(request)}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Too many messages. Try again shortly." }, { status: 429 });
   }
@@ -25,6 +26,9 @@ export async function POST(request: NextRequest) {
     const orderRef = parsed.data.orderNumber?.trim() || null;
 
     if (!hasSupabaseAdminEnv()) {
+      if (!isPreviewAllowed()) {
+        return NextResponse.json({ error: "Messages are unavailable right now." }, { status: 503 });
+      }
       const saved = savePreviewContactMessage({
         name: parsed.data.name,
         email: parsed.data.email,
